@@ -1,173 +1,864 @@
 ---
-/* WorkGrid.astro — SECTOR 02 // WORK: Infinite Draggable Project Matrix.
-   Cards are rendered at BUILD TIME from src/data/projects.ts (the Astro
-   payoff: adding a project = one entry in data). The script only handles
-   drag / modulo wrap / click-through. */
+/* WorkGrid.astro - SECTOR 02 // WORK: Infinite 2D Torus Plate Field.
+   Layout measured from unbelievablycrap.com/work (antislop-pixel capture):
+   500x327 plates on #171717, 593x420 pitch, 3px corner ticks, year/number
+   meta under each plate, dwell-to-focus (hovered plate 1.05x, others 15%),
+   pointer parallax, and a dithered RGB-dot blob trailing the pointer behind
+   the field. Plates open the lightbox with the full project dossier. */
 import { PROJECTS } from '../data/projects';
 
-const COLS = 4;
-const ROWS = 4;
-// Card sequence matches the vanilla generator: row-major, project repeating.
-const cells = Array.from({ length: COLS * ROWS }, (_, i) => PROJECTS[i % PROJECTS.length]);
+const projectCount = String(PROJECTS.length).padStart(2, '0');
+
+// Projects without a screenshot get a typographic cover; the three looks
+// rotate so neighbouring covers never repeat.
+const COVER_LOOKS = ['dark', 'light', 'red'] as const;
+let coverIndex = 0;
+const ITEMS = PROJECTS.map((prj, i) => ({
+  prj,
+  index: i,
+  look: prj.img ? null : COVER_LOOKS[coverIndex++ % COVER_LOOKS.length]
+}));
 ---
 
-<section class="wgrid" id="sec-work" data-section="design">
-  <div class="wgrid__bg" aria-hidden="true"></div>
-  <div class="wgrid__world" id="workGridWorld">
-    {cells.map((prj) => (
-      <div class:list={['wcard', { 'is-linked': prj.url }]} data-url={prj.url}>
-        <span class="wcard__corner wcard__corner--tl"></span>
-        <span class="wcard__corner wcard__corner--tr"></span>
-        <span class="wcard__corner wcard__corner--bl"></span>
-        <span class="wcard__corner wcard__corner--br"></span>
+<section class="wgrid" id="sec-work" data-section="design" aria-labelledby="work-grid-heading" tabindex="-1">
+  <canvas class="wgrid__blobs" aria-hidden="true"></canvas>
 
-        <div class="wcard__top">
-          <span class="wcard__num">// {prj.n}</span>
-          <span class="wcard__status">[{prj.status}]</span>
-          <span>{prj.year}</span>
-        </div>
-
-        <div class="wcard__visual">
-          {prj.img ? (
-            <img class="wcard__img" src={prj.img} alt={`${prj.title} preview`} loading="lazy" decoding="async" />
-          ) : (
-            <>
-              <div class="wcard__glyph">▚▟</div>
-              <span class="wcard__spec">// TACTICAL SPECIFICATION //</span>
-            </>
-          )}
-          <span class="wcard__cat">{prj.category}</span>
-        </div>
-
-        <div class="wcard__foot">
-          <h3 class="wcard__title">{prj.title}</h3>
-          <p class="wcard__desc">{prj.desc}</p>
-        </div>
+  <header class="wgrid__header">
+    <div class="wgrid__header-inner">
+      <p class="wgrid__eyebrow">
+        <span class="wgrid__eyebrow-mark" aria-hidden="true">//</span>
+        <span>SECTOR 02 // SELECTED WORK // DRAG OR SCROLL FIELD</span>
+      </p>
+      <div class="wgrid__header-row">
+        <h2 class="wgrid__heading" id="work-grid-heading">Project Archive</h2>
+        <p class="wgrid__count">{projectCount} INDEXED ENTRIES</p>
       </div>
-    ))}
+    </div>
+  </header>
+
+  <div
+    class="wgrid__field"
+    data-wfield
+    tabindex="0"
+    role="region"
+    aria-label="Project archive field. Drag, scroll, or use arrow keys to pan."
+  >
+    <ul class="wgrid__list" data-wlist aria-label="Projects">
+      {ITEMS.map(({ prj, index, look }) => (
+        <li class="wgrid__item" data-index={index}>
+          <div class="wgrid__scale">
+            <div class="wgrid__arrive">
+              <button
+                type="button"
+                class="wplate"
+                data-lbox-open={index}
+                aria-label={`Open ${prj.title}, ${prj.category}`}
+              >
+                {prj.img ? (
+                  <span class="wplate__shot">
+                    <img
+                      class="wplate__img"
+                      src={prj.img}
+                      alt=""
+                      width={prj.imgWidth}
+                      height={prj.imgHeight}
+                      loading="lazy"
+                      decoding="async"
+                      draggable="false"
+                    />
+                  </span>
+                ) : (
+                  <span class={`wcover wcover--${look}`} aria-hidden="true">
+                    <span class="wcover__top">
+                      <span>{prj.category}</span>
+                      <span>{prj.status}</span>
+                    </span>
+                    <span class="wcover__num">{prj.n}</span>
+                    <span class="wcover__title">{prj.title}</span>
+                    <span class="wcover__stack">{prj.stack.join(' / ')}</span>
+                  </span>
+                )}
+              </button>
+            </div>
+            <i class="wgrid__tick wgrid__tick--tl" aria-hidden="true"></i>
+            <i class="wgrid__tick wgrid__tick--tr" aria-hidden="true"></i>
+            <i class="wgrid__tick wgrid__tick--bl" aria-hidden="true"></i>
+            <i class="wgrid__tick wgrid__tick--br" aria-hidden="true"></i>
+            <p class="wgrid__meta" aria-hidden="true">
+              <span>{prj.year} // {prj.title}</span>
+              <span>// {prj.n}</span>
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
   </div>
-  <span class="wgrid__scroll">[DRAG TO PAN // SCROLL THROUGH]</span>
+
+  <span class="wgrid__cursor" aria-hidden="true">CLICK TO OPEN</span>
+
+  <script type="application/json" data-wdata set:html={JSON.stringify(PROJECTS)} />
+
+  <!-- Lightbox: full project dossier (5px white corner ticks + Escape close) -->
+  <div class="lbox" data-lbox role="dialog" aria-modal="true" aria-labelledby="lbox-title" hidden>
+    <div class="lbox__veil" data-lbox-close></div>
+    <div class="lbox__frame">
+      <span class="lbox__tick lbox__tick--tl" aria-hidden="true"></span>
+      <span class="lbox__tick lbox__tick--tr" aria-hidden="true"></span>
+      <span class="lbox__tick lbox__tick--bl" aria-hidden="true"></span>
+      <span class="lbox__tick lbox__tick--br" aria-hidden="true"></span>
+
+      <div class="lbox__head">
+        <h3 class="lbox__title" id="lbox-title" data-lbox-title-el>PROJECT</h3>
+        <button type="button" class="lbox__close" data-lbox-close aria-label="Close project">CLOSE [ESC]</button>
+      </div>
+
+      <div class="lbox__media" data-lbox-media>
+        <img class="lbox__img" data-lbox-img src="" alt="" width="650" height="434" />
+      </div>
+
+      <p class="lbox__cat" data-lbox-cat></p>
+      <p class="lbox__desc" data-lbox-desc></p>
+      <ul class="lbox__stack" data-lbox-stack aria-label="Tech stack"></ul>
+
+      <div class="lbox__foot">
+        <a class="lbox__link" data-lbox-link href="#" target="_blank" rel="noopener noreferrer">View repository</a>
+      </div>
+    </div>
+  </div>
 </section>
 
 <script>
-  // Skipped entirely behind the mobile gate (parity with vanilla mount rules)
-  if (!document.documentElement.classList.contains('is-gated')) {
+  import type { Project } from '../data/projects';
+
+  (function () {
     const root = document.querySelector<HTMLElement>('.wgrid');
-    const world = document.querySelector<HTMLElement>('#workGridWorld');
-    if (root && world) {
-      const cards = Array.from(world.children) as HTMLElement[];
-      if (cards.length) {
-        // Grid Pitch Dimensions
-        const PITCH_X = 470;
-        const PITCH_Y = 320;
-        const COLS = 4;
-        const ROWS = 4;
-        const TOTAL_W = COLS * PITCH_X;
-        const TOTAL_H = ROWS * PITCH_Y;
+    if (!root) return;
 
-        let targetX = 0, targetY = 0;
-        let currentX = 0, currentY = 0;
-        let isDragging = false;
-        let lastX = 0, lastY = 0;
-        let dragDist = 0;
-        let raf = 0;
+    const field = root.querySelector<HTMLElement>('[data-wfield]');
+    const list = root.querySelector<HTMLUListElement>('[data-wlist]');
+    const header = root.querySelector<HTMLElement>('.wgrid__header');
+    const cursorTag = root.querySelector<HTMLElement>('.wgrid__cursor');
+    if (!field || !list) return;
 
-        const bases = cards.map((_, i) => ({ baseCol: i % COLS, baseRow: Math.floor(i / COLS) }));
+    const dataEl = root.querySelector<HTMLScriptElement>('[data-wdata]');
+    const projects: Project[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
 
-        // Hybrid frame driver: rAF + MessageChannel pump fallback (identical
-        // cadence to the narrative column), so the field keeps animating even
-        // when frame production is suspended. Pump yields to real frames.
-        let stopped = false;
-        function hybridLoop(stepFn: (now: number) => void) {
-          let lastRaf = 0;
-          let lastPump = 0;
-          function rafLoop(now: number) {
-            lastRaf = now;
-            stepFn(now);
-            requestAnimationFrame(rafLoop);
-          }
-          requestAnimationFrame(rafLoop);
-          const ch = new MessageChannel();
-          ch.port1.onmessage = () => {
-            if (stopped) return;
-            const now = performance.now();
-            if (now - lastRaf > 50 && now - lastPump >= 16) {
-              lastPump = now;
-              stepFn(now);
-            }
-            ch.port2.postMessage(0);
-          };
-          ch.port2.postMessage(0);
-        }
+    const motionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const isMotionPaused = () =>
+      motionMql.matches || document.documentElement.classList.contains('fx-paused');
 
-        function loop(now: number) {
-          if (stopped) return;
-          // Smoothed drag movement
-          currentX += (targetX - currentX) * 0.15;
-          currentY += (targetY - currentY) * 0.15;
+    // ---- Motion Config ---------------------------------------------------
+    const POSITION_LERP = 0.2;
+    const PARALLAX_LERP = 0.06;
+    const PARALLAX_RANGE = 28;
+    const DRAG_SPEED = 1.35;
+    const WHEEL_SPEED = 1;
+    const MIN_SCALE = 0.92;
+    const MAX_SQUASH = 0.06;
+    const SCALE_RETURN_LERP = 0.08;
+    const SCALE_HOLD_MS = 120;
+    const DRAG_THRESHOLD_PX = 6;
+    const KEY_PAN_STEP = 140;
+    const FOCUS_DWELL_MS = 380;
 
-          // Modulo wrapping for infinite field
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
+    // ---- Grid Geometry (sourced from CSS custom properties) --------------
+    let cellW = 500;
+    let pitchX = 593;
+    let pitchY = 420;
+    let cols = 4;
+    let rows = 4;
+    let totalW = cols * pitchX;
+    let totalH = rows * pitchY;
+    let viewW = 1280;
+    let viewH = 720;
 
-          for (let i = 0; i < cards.length; i++) {
-            const { baseCol, baseRow } = bases[i];
+    const items = Array.from(list.querySelectorAll<HTMLLIElement>('.wgrid__item'));
+    const baseItems = items.slice();
+    const baseCount = baseItems.length;
 
-            let x = (baseCol * PITCH_X + currentX) % TOTAL_W;
-            let y = (baseRow * PITCH_Y + currentY) % TOTAL_H;
+    function readMetrics() {
+      const cs = getComputedStyle(root!);
+      cellW = parseFloat(cs.getPropertyValue('--cell-w')) || cellW;
+      pitchX = parseFloat(cs.getPropertyValue('--pitch-x')) || pitchX;
+      pitchY = parseFloat(cs.getPropertyValue('--pitch-y')) || pitchY;
 
-            if (x < -PITCH_X) x += TOTAL_W;
-            if (y < -PITCH_Y) y += TOTAL_H;
-            if (x > vw + PITCH_X) x -= TOTAL_W;
-            if (y > vh + PITCH_Y) y -= TOTAL_H;
+      const rect = field!.getBoundingClientRect();
+      viewW = Math.max(1, rect.width);
+      viewH = Math.max(1, rect.height);
 
-            cards[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-          }
-        }
-        hybridLoop(loop);
+      cols = Math.max(4, Math.ceil((viewW + pitchX * 2) / pitchX));
+      rows = Math.max(4, Math.ceil((viewH + pitchY * 2) / pitchY));
+      totalW = cols * pitchX;
+      totalH = rows * pitchY;
+    }
 
-        // Pointer drag input
-        root.addEventListener('pointerdown', e => {
-          isDragging = true;
-          dragDist = 0;
-          lastX = e.clientX;
-          lastY = e.clientY;
-          root.classList.add('is-dragging');
-          root.setPointerCapture?.(e.pointerId);
-        });
-
-        window.addEventListener('pointermove', e => {
-          if (!isDragging) return;
-          const dx = e.clientX - lastX;
-          const dy = e.clientY - lastY;
-          lastX = e.clientX;
-          lastY = e.clientY;
-          dragDist += Math.abs(dx) + Math.abs(dy);
-
-          targetX += dx * 1.35;
-          targetY += (dy + dx * 0.1) * 1.35;
-        });
-
-        const stopDrag = (e?: PointerEvent) => {
-          if (!isDragging) return;
-          isDragging = false;
-          root.classList.remove('is-dragging');
-          if (e && root.hasPointerCapture?.(e.pointerId)) {
-            root.releasePointerCapture(e.pointerId);
-          }
-        };
-
-        window.addEventListener('pointerup', stopDrag);
-        window.addEventListener('pointercancel', stopDrag);
-
-        // Open repository on click (ignore clicks that end a drag)
-        root.addEventListener('click', e => {
-          if (dragDist > 8) return;
-          const card = (e.target as HTMLElement).closest?.('.wcard') as HTMLElement | null;
-          if (!card || !card.dataset.url) return;
-          window.open(card.dataset.url, '_blank', 'noopener');
-        });
+    // Clones fill the torus; they are hidden from assistive tech and the tab
+    // order so each project is announced once.
+    function ensureGridCells() {
+      const needed = cols * rows;
+      while (items.length < needed && baseCount > 0) {
+        const src = baseItems[items.length % baseCount];
+        const clone = src.cloneNode(true) as HTMLLIElement;
+        clone.dataset.clone = 'true';
+        clone.setAttribute('aria-hidden', 'true');
+        clone.querySelectorAll<HTMLElement>('button, a').forEach((el) => el.setAttribute('tabindex', '-1'));
+        if (arrived) clone.querySelector('.wgrid__arrive')?.classList.remove('is-waiting');
+        list!.appendChild(clone);
+        items.push(clone);
+      }
+      for (let i = 0; i < items.length; i++) {
+        items[i].style.display = i < needed ? '' : 'none';
       }
     }
-  }
+
+    // ---- Torus State & Animation Loop -----------------------------------
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let parTX = 0;
+    let parTY = 0;
+    let parX = 0;
+    let parY = 0;
+    let scale = 1;
+    let squashX = 0;
+    let squashY = 0;
+    let lastMoveAt = 0;
+
+    let isVisible = false;
+    let rafId = 0;
+    let lastTs = 0;
+
+    function mod(n: number, m: number) {
+      return ((n % m) + m) % m;
+    }
+
+    function layoutCells(withDistortion: boolean) {
+      const count = cols * rows;
+      const sx = withDistortion ? scale * (1 + squashX) : 1;
+      const sy = withDistortion ? scale * (1 + squashY) : 1;
+      const scalePart =
+        withDistortion && (Math.abs(sx - 1) > 0.0005 || Math.abs(sy - 1) > 0.0005)
+          ? ` scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`
+          : '';
+      const ox = currentX + parX;
+      const oy = currentY + parY;
+
+      for (let i = 0; i < count; i++) {
+        const el = items[i];
+        if (!el) continue;
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        const wx = mod(c * pitchX + ox + pitchX, totalW) - pitchX;
+        const wy = mod(r * pitchY + oy + pitchY, totalH) - pitchY;
+        el.style.transform = `translate3d(${wx.toFixed(2)}px, ${wy.toFixed(2)}px, 0)${scalePart}`;
+      }
+    }
+
+    function snapStill() {
+      currentX = targetX;
+      currentY = targetY;
+      parX = 0;
+      parY = 0;
+      scale = 1;
+      squashX = 0;
+      squashY = 0;
+      layoutCells(false);
+    }
+
+    function tick(now: number) {
+      rafId = 0;
+      if (!isVisible || document.hidden) return;
+      if (isMotionPaused()) {
+        snapStill();
+        return;
+      }
+
+      const dt = lastTs ? Math.min(0.05, (now - lastTs) / 1000) : 0.016;
+      lastTs = now;
+      const frameFactor = Math.min(2.5, dt * 60);
+
+      const posAlpha = 1 - Math.pow(1 - POSITION_LERP, frameFactor);
+      const prevX = currentX;
+      const prevY = currentY;
+      currentX += (targetX - currentX) * posAlpha;
+      currentY += (targetY - currentY) * posAlpha;
+
+      const parAlpha = 1 - Math.pow(1 - PARALLAX_LERP, frameFactor);
+      parX += (parTX - parX) * parAlpha;
+      parY += (parTY - parY) * parAlpha;
+
+      const vx = (currentX - prevX) / Math.max(0.5, frameFactor);
+      const vy = (currentY - prevY) / Math.max(0.5, frameFactor);
+      const speed = Math.hypot(vx, vy);
+      if (speed > 0.35) lastMoveAt = now;
+
+      let targetScale = 1;
+      let targetSquashX = 0;
+      let targetSquashY = 0;
+      if (speed > 0.35 || now - lastMoveAt < SCALE_HOLD_MS) {
+        const norm = Math.min(1, speed / 42);
+        targetScale = Math.max(MIN_SCALE, 1 - norm * (1 - MIN_SCALE));
+        const sq = Math.min(MAX_SQUASH, norm * MAX_SQUASH);
+        const ax = Math.abs(vx);
+        const ay = Math.abs(vy);
+        const sum = ax + ay || 1;
+        targetSquashX = Math.max(-MAX_SQUASH, Math.min(MAX_SQUASH, sq * ((ax - ay) / sum)));
+        targetSquashY = -targetSquashX;
+      }
+
+      const scaleAlpha = 1 - Math.pow(1 - SCALE_RETURN_LERP, frameFactor);
+      scale += (targetScale - scale) * scaleAlpha;
+      squashX += (targetSquashX - squashX) * scaleAlpha;
+      squashY += (targetSquashY - squashY) * scaleAlpha;
+
+      const settled =
+        Math.abs(targetX - currentX) < 0.08 &&
+        Math.abs(targetY - currentY) < 0.08 &&
+        Math.abs(parTX - parX) < 0.08 &&
+        Math.abs(parTY - parY) < 0.08 &&
+        Math.abs(1 - scale) < 0.0008 &&
+        Math.abs(squashX) < 0.0008 &&
+        Math.abs(squashY) < 0.0008;
+
+      if (settled) {
+        currentX = targetX;
+        currentY = targetY;
+        parX = parTX;
+        parY = parTY;
+        scale = 1;
+        squashX = 0;
+        squashY = 0;
+        layoutCells(false);
+        lastTs = 0;
+        return;
+      }
+
+      layoutCells(true);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (rafId || !isVisible || document.hidden) return;
+      if (isMotionPaused()) {
+        snapStill();
+        return;
+      }
+      lastTs = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTs = 0;
+    }
+
+    // ---- Dithered blob trailing the pointer (background) -----------------
+    // A short chain of points chases the pointer; their soft falloff, warped
+    // by slow interference noise, is thresholded through a 4x4 Bayer matrix
+    // into 2px dots on a 4px pitch, each dot one dim RGB phosphor channel.
+    const blobCanvas = root.querySelector<HTMLCanvasElement>('.wgrid__blobs');
+    const bctx = blobCanvas?.getContext('2d') || null;
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const DOT = 4;
+    const TRAIL = 10;
+    const trail = Array.from({ length: TRAIL }, () => ({ x: -9999, y: -9999 }));
+    let pointerX = -9999;
+    let pointerY = -9999;
+    let energy = 0;
+    let blobRaf = 0;
+    let blobTime = 0;
+    let gridW = 0;
+    let gridH = 0;
+    let blobImg: ImageData | null = null;
+
+    // Smooth 2D value noise: integer-hashed lattice, smoothstep blend.
+    function lattice(x: number, y: number) {
+      let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    }
+
+    function vnoise(x: number, y: number) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf);
+      const w = yf * yf * (3 - 2 * yf);
+      const a = lattice(xi, yi);
+      const b = lattice(xi + 1, yi);
+      const c = lattice(xi, yi + 1);
+      const d = lattice(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+    }
+
+    function sizeBlobs() {
+      if (!blobCanvas || !bctx) return;
+      gridW = Math.ceil(viewW / DOT);
+      gridH = Math.ceil(viewH / DOT);
+      blobCanvas.width = gridW * 2;
+      blobCanvas.height = gridH * 2;
+      blobImg = bctx.createImageData(blobCanvas.width, blobCanvas.height);
+    }
+
+    function drawBlobs() {
+      if (!bctx || !blobImg) return;
+      const data = blobImg.data;
+      data.fill(0);
+      const w2 = gridW * 2;
+
+      if (energy > 0.01) {
+        const radius = Math.min(220, Math.max(120, viewW * 0.11));
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const p of trail) {
+          minX = Math.min(minX, p.x);
+          minY = Math.min(minY, p.y);
+          maxX = Math.max(maxX, p.x);
+          maxY = Math.max(maxY, p.y);
+        }
+        const reach = radius * 2;
+        const cx0 = Math.max(0, Math.floor((minX - reach) / DOT));
+        const cx1 = Math.min(gridW - 1, Math.ceil((maxX + reach) / DOT));
+        const cy0 = Math.max(0, Math.floor((minY - reach) / DOT));
+        const cy1 = Math.min(gridH - 1, Math.ceil((maxY + reach) / DOT));
+        const t = blobTime;
+
+        for (let cy = cy0; cy <= cy1; cy++) {
+          const py = cy * DOT;
+          for (let cx = cx0; cx <= cx1; cx++) {
+            const px = cx * DOT;
+            let v = 0;
+            for (let k = 0; k < TRAIL; k++) {
+              const p = trail[k];
+              const r = radius * (1 - k / (TRAIL + 6));
+              const dx = px - p.x;
+              const dy = py - p.y;
+              const d2 = (dx * dx + dy * dy) / (r * r);
+              if (d2 < 4) v += Math.exp(-d2 * 1.6) * (1 - k / (TRAIL * 1.4));
+            }
+            if (v < 0.02) continue;
+            const n =
+              0.25 +
+              0.62 * vnoise(px * 0.011 + t * 0.35, py * 0.011 - t * 0.22) +
+              0.38 * vnoise(px * 0.029 - t * 0.6, py * 0.029 + t * 0.45);
+            const level = Math.min(1, v * n * energy * 1.15);
+            if (level <= BAYER[(cx & 3) + ((cy & 3) << 2)] / 16) continue;
+
+            const ch = (cx * 7 + cy * 13) % 3;
+            const o = (cy * 2 * w2 + cx * 2) * 4;
+            const lift = 60 + level * 70;
+            data[o] = ch === 0 ? lift + 40 : 34;
+            data[o + 1] = ch === 1 ? lift : 30;
+            data[o + 2] = ch === 2 ? lift + 20 : 34;
+            data[o + 3] = 255;
+          }
+        }
+      }
+      bctx.putImageData(blobImg, 0, 0);
+    }
+
+    function blobTick() {
+      blobRaf = 0;
+      if (!isVisible || document.hidden || isMotionPaused()) return;
+      blobTime += 0.016;
+      for (let k = 0; k < TRAIL; k++) {
+        const lead = k === 0 ? { x: pointerX, y: pointerY } : trail[k - 1];
+        const a = k === 0 ? 0.22 : 0.2;
+        trail[k].x += (lead.x - trail[k].x) * a;
+        trail[k].y += (lead.y - trail[k].y) * a;
+      }
+      energy *= 0.988;
+      drawBlobs();
+      if (energy > 0.01) blobRaf = requestAnimationFrame(blobTick);
+    }
+
+    function wakeBlobs(x: number, y: number, speed: number) {
+      if (!bctx || isMotionPaused()) return;
+      if (pointerX < -9000) trail.forEach((p) => ((p.x = x), (p.y = y)));
+      pointerX = x;
+      pointerY = y;
+      energy = Math.min(1, energy + speed * 0.012 + 0.02);
+      if (!blobRaf) blobRaf = requestAnimationFrame(blobTick);
+    }
+
+    function clearBlobs() {
+      energy = 0;
+      if (blobRaf) cancelAnimationFrame(blobRaf);
+      blobRaf = 0;
+      drawBlobs();
+    }
+
+    // ---- Pointer: drag, parallax, blob, cursor tag ------------------------
+    let activePointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let dragging = false;
+    let suppressClick = false;
+    let lastPX = -1;
+    let lastPY = -1;
+
+    field.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      activePointerId = e.pointerId;
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
+      dragging = false;
+      suppressClick = false;
+    });
+
+    root.addEventListener(
+      'pointermove',
+      (e: PointerEvent) => {
+        const rect = root.getBoundingClientRect();
+        const lx = e.clientX - rect.left;
+        const ly = e.clientY - rect.top;
+        const speed = lastPX < 0 ? 0 : Math.hypot(lx - lastPX, ly - lastPY);
+        lastPX = lx;
+        lastPY = ly;
+
+        if (cursorTag) cursorTag.style.transform = `translate3d(${lx + 18}px, ${ly + 14}px, 0)`;
+
+        if (!isMotionPaused() && e.pointerType === 'mouse') {
+          parTX = -(lx / rect.width - 0.5) * PARALLAX_RANGE * 2;
+          parTY = -(ly / rect.height - 0.5) * PARALLAX_RANGE * 2;
+          startLoop();
+        }
+        wakeBlobs(lx, ly, speed);
+      },
+      { passive: true }
+    );
+
+    root.addEventListener('pointerleave', () => {
+      parTX = 0;
+      parTY = 0;
+      lastPX = -1;
+      startLoop();
+      clearFocus();
+    });
+
+    field.addEventListener('pointermove', (e: PointerEvent) => {
+      if (activePointerId !== e.pointerId) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      if (!dragging) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) <= DRAG_THRESHOLD_PX) return;
+        dragging = true;
+        suppressClick = true;
+        field.classList.add('is-dragging');
+        clearFocus();
+        try {
+          field.setPointerCapture(e.pointerId);
+        } catch (err) {}
+      }
+
+      targetX += dx * DRAG_SPEED;
+      targetY += dy * DRAG_SPEED;
+      startLoop();
+    });
+
+    function endDrag(e: PointerEvent) {
+      if (activePointerId !== e.pointerId) return;
+      if (dragging) {
+        field!.classList.remove('is-dragging');
+        try {
+          if (field!.hasPointerCapture(e.pointerId)) field!.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+        window.setTimeout(() => {
+          suppressClick = false;
+        }, 0);
+      }
+      activePointerId = null;
+      dragging = false;
+    }
+
+    field.addEventListener('pointerup', endDrag);
+    field.addEventListener('pointercancel', endDrag);
+    field.addEventListener('dragstart', (e: DragEvent) => e.preventDefault());
+    field.addEventListener(
+      'click',
+      (e: MouseEvent) => {
+        if (suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClick = false;
+        }
+      },
+      true
+    );
+
+    // ---- Dwell-to-focus: hovered plate grows, the rest drop to 15% --------
+    let focusTimer = 0;
+    let focusItem: HTMLElement | null = null;
+
+    function setFocus(item: HTMLElement | null) {
+      if (focusItem === item) return;
+      focusItem?.classList.remove('is-focus');
+      focusItem = item;
+      if (item) item.classList.add('is-focus');
+      root!.classList.toggle('is-focusing', Boolean(item));
+    }
+
+    function clearFocus() {
+      window.clearTimeout(focusTimer);
+      focusTimer = 0;
+      root!.classList.remove('is-hovering');
+      setFocus(null);
+    }
+
+    list.addEventListener('pointerover', (e: PointerEvent) => {
+      const plate = (e.target as HTMLElement).closest('.wplate');
+      const item = plate?.closest<HTMLElement>('.wgrid__item') || null;
+      if (!item || dragging) return;
+      root.classList.add('is-hovering');
+      window.clearTimeout(focusTimer);
+      if (focusItem && focusItem !== item) setFocus(null);
+      focusTimer = window.setTimeout(() => setFocus(item), FOCUS_DWELL_MS);
+    });
+
+    list.addEventListener('pointerout', (e: PointerEvent) => {
+      const from = (e.target as HTMLElement).closest('.wplate');
+      const to = (e.relatedTarget as HTMLElement | null)?.closest('.wplate');
+      if (from && from !== to) clearFocus();
+    });
+
+    // Keyboard focus on a plate focuses it immediately.
+    list.addEventListener('focusin', (e: FocusEvent) => {
+      const item = (e.target as HTMLElement).closest<HTMLElement>('.wgrid__item');
+      if (item && (e.target as HTMLElement).matches(':focus-visible')) setFocus(item);
+    });
+    list.addEventListener('focusout', () => setFocus(null));
+
+    // ---- Wheel Pan (ctrlKey reserved for zoom) -----------------------------
+    const lbox = root.querySelector<HTMLElement>('[data-lbox]');
+
+    root.addEventListener(
+      'wheel',
+      (e: WheelEvent) => {
+        if (lbox && !lbox.hidden) return;
+        if (e.ctrlKey) return;
+        e.preventDefault();
+        const mult = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+        let dx = e.deltaX * mult;
+        let dy = e.deltaY * mult;
+        if (e.shiftKey && Math.abs(dy) > Math.abs(dx)) {
+          dx = dy;
+          dy = 0;
+        }
+        targetX -= dx * WHEEL_SPEED;
+        targetY -= dy * WHEEL_SPEED;
+        clearFocus();
+        startLoop();
+      },
+      { passive: false }
+    );
+
+    // ---- Keyboard Arrow Panning when the field has focus ------------------
+    field.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.target !== field) return;
+      const step: Record<string, [number, number]> = {
+        ArrowLeft: [KEY_PAN_STEP, 0],
+        ArrowRight: [-KEY_PAN_STEP, 0],
+        ArrowUp: [0, KEY_PAN_STEP],
+        ArrowDown: [0, -KEY_PAN_STEP]
+      };
+      const s = step[e.key];
+      if (!s) return;
+      e.preventDefault();
+      targetX += s[0];
+      targetY += s[1];
+      startLoop();
+    });
+
+    // ---- Lightbox (delegated for base plates & torus clones) --------------
+    const lboxImg = root.querySelector<HTMLImageElement>('[data-lbox-img]');
+    const lboxMedia = root.querySelector<HTMLElement>('[data-lbox-media]');
+    const lboxTitle = root.querySelector<HTMLElement>('[data-lbox-title-el]');
+    const lboxCat = root.querySelector<HTMLElement>('[data-lbox-cat]');
+    const lboxDesc = root.querySelector<HTMLElement>('[data-lbox-desc]');
+    const lboxStack = root.querySelector<HTMLElement>('[data-lbox-stack]');
+    const lboxLink = root.querySelector<HTMLAnchorElement>('[data-lbox-link]');
+    const lboxFrame = lbox?.querySelector<HTMLElement>('.lbox__frame');
+    const lboxCloseBtn = lbox?.querySelector<HTMLButtonElement>('.lbox__close');
+    const closeTargets = Array.from(root.querySelectorAll<HTMLElement>('[data-lbox-close]'));
+    let lastTrigger: HTMLElement | null = null;
+
+    function openLightbox(btn: HTMLElement) {
+      const prj = projects[Number(btn.dataset.lboxOpen)];
+      if (!lbox || !prj || !lboxTitle || !lboxLink) return;
+      // A clone has tabindex -1; return focus to the real plate for that project.
+      lastTrigger = btn.closest('[data-clone]')
+        ? baseItems[Number(btn.dataset.lboxOpen)]?.querySelector<HTMLElement>('.wplate') || btn
+        : btn;
+
+      lboxTitle.textContent = `${prj.n} // ${prj.title}`;
+      if (lboxCat) lboxCat.textContent = `${prj.category} // ${prj.year} // ${prj.status}`;
+      if (lboxDesc) lboxDesc.textContent = prj.desc;
+      if (lboxStack) {
+        lboxStack.replaceChildren(
+          ...prj.stack.map((tech) => {
+            const li = document.createElement('li');
+            li.textContent = tech;
+            return li;
+          })
+        );
+      }
+      if (lboxMedia && lboxImg) {
+        lboxMedia.hidden = !prj.img;
+        if (prj.img) {
+          lboxImg.src = prj.img;
+          lboxImg.alt = `${prj.title} application preview`;
+          if (prj.imgWidth) lboxImg.width = prj.imgWidth;
+          if (prj.imgHeight) lboxImg.height = prj.imgHeight;
+        }
+      }
+      lboxLink.href = prj.url || '#';
+      lboxLink.textContent = prj.linkLabel?.trim() || 'View repository';
+      lboxLink.hidden = !prj.url;
+
+      clearFocus();
+      lbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+      lboxCloseBtn?.focus();
+    }
+
+    function closeLightbox() {
+      if (!lbox || lbox.hidden) return;
+      lbox.hidden = true;
+      document.body.style.overflow = '';
+      lastTrigger?.focus();
+      lastTrigger = null;
+    }
+
+    field.addEventListener('click', (e: MouseEvent) => {
+      if (suppressClick) return;
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-lbox-open]');
+      if (btn) openLightbox(btn);
+    });
+
+    closeTargets.forEach((el) => el.addEventListener('click', closeLightbox));
+
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (!lbox || lbox.hidden) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeLightbox();
+        return;
+      }
+      if (e.key === 'Tab' && lboxFrame) {
+        const focusables = Array.from(
+          lboxFrame.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]:not([hidden])')
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (!active || !lboxFrame.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    // ---- Arrival: plates squash in from a blurred line, centre first ------
+    let arrived = false;
+
+    function arrive() {
+      if (arrived) return;
+      arrived = true;
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+      items.forEach((item) => {
+        const inner = item.querySelector<HTMLElement>('.wgrid__arrive');
+        if (!inner) return;
+        if (isMotionPaused()) {
+          inner.classList.remove('is-waiting');
+          return;
+        }
+        const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(item.style.transform);
+        const x = m ? parseFloat(m[1]) + cellW / 2 : cx;
+        const y = m ? parseFloat(m[2]) : cy;
+        const delay = Math.min(520, Math.hypot(x - cx, y - cy) * 0.45);
+        inner.style.transitionDelay = `${delay.toFixed(0)}ms`;
+        inner.classList.add('is-arriving');
+        requestAnimationFrame(() => inner.classList.remove('is-waiting'));
+      });
+    }
+
+    if (!isMotionPaused()) {
+      items.forEach((item) => item.querySelector('.wgrid__arrive')?.classList.add('is-waiting'));
+    }
+
+    // ---- Lifecycle / Resize / Pause Observers ----------------------------
+    function syncLayout() {
+      readMetrics();
+      ensureGridCells();
+      sizeBlobs();
+      layoutCells(false);
+    }
+
+    function placeInitial() {
+      readMetrics();
+      // One column centred; first row just under the header.
+      targetX = currentX = mod((viewW - cellW) / 2, pitchX) - pitchX;
+      targetY = currentY = (header?.getBoundingClientRect().height || 140) + 8;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible) {
+          arrive();
+          startLoop();
+        } else {
+          stopLoop();
+          clearBlobs();
+          clearFocus();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    io.observe(root);
+
+    function onPauseChange() {
+      if (isMotionPaused()) {
+        stopLoop();
+        snapStill();
+        clearBlobs();
+        items.forEach((item) => item.querySelector('.wgrid__arrive')?.classList.remove('is-waiting'));
+      } else {
+        startLoop();
+      }
+    }
+
+    window.addEventListener('resize', syncLayout, { passive: true });
+    window.addEventListener('fx:change', onPauseChange);
+    motionMql.addEventListener?.('change', onPauseChange);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopLoop();
+        clearBlobs();
+      } else if (isVisible) startLoop();
+    });
+
+    placeInitial();
+    syncLayout();
+  })();
 </script>
