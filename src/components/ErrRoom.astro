@@ -1,151 +1,572 @@
 ---
-/* ErrRoom.astro — SECTOR 03 // ERROR: Damaged Sector Terminal (Finale).
-   404 headline bursts every 10s; the white strip scrambles every 15s. */
+/* ErrRoom.astro - SECTOR 03 // ERROR & Standalone 404 Room.
+   Canvas ticket field aligned to unbelievablycrap.com/404 geometry (462x1050 tile,
+   10px gutter -> 472x1060 pitch, phase (257, 10), odd columns mirrored vertically,
+   #e8271c ground, +-40px eased pointer camera) + origin/main 404 foreground. */
+interface Props {
+  standalone?: boolean;
+}
+const { standalone = false } = Astro.props;
+const stripCopies = Array.from({ length: 8 });
 ---
 
-<section class="err-room" id="sec-err" data-section="err">
-  <h1 class="err__glitch">404</h1>
-  <p class="err__headline">SECTOR SIGNAL LOST // TARGET UNRESOLVED</p>
-  <p class="err__meta">SECTOR ID: 062-X // AUTH: INVALID // PACKET CORRUPTED</p>
+<section class="err-room" id="sec-err" data-section="err" aria-labelledby="err-heading">
+  <div class="err__bg" aria-hidden="true"></div>
+  <canvas class="err__field" aria-hidden="true"></canvas>
+  <div class="err__vignette" aria-hidden="true"></div>
+  <div class="err__scrim" aria-hidden="true"></div>
 
+  <div class="err__center">
+    <img class="err__logo" src="/assets/logo.svg" alt="" width="56" height="56" />
+    {standalone ? (
+      <h1 class="err__glitch" id="err-heading">404</h1>
+    ) : (
+      <h2 class="err__glitch" id="err-heading">404</h2>
+    )}
+    <p class="err__headline">SECTOR SIGNAL LOST // TARGET UNRESOLVED</p>
+    <p class="err__meta">SECTOR ID: 062-X // AUTH: INVALID // PACKET CORRUPTED</p>
+  </div>
+
+  <!-- Full-width Invert Negative Marquee Strip -->
   <div class="err__strip" aria-hidden="true">
     <div class="err__stripIn">
-      <span>//</span>
-      <span>THE SECTOR HAS BEEN COMPROMISED &amp; WENT 404</span>
-      <span>//</span>
+      {stripCopies.map(() => (
+        <span>THE SECTOR HAS BEEN COMPROMISED &amp; WENT 404 //</span>
+      ))}
     </div>
   </div>
 
-  <a class="err__return" data-scramble href="#sec-index">
+  <a class="err__return" data-scramble href={standalone ? '/' : '#sec-index'}>
     <span data-label>RE-ESTABLISH UPLINK // BACK TO INDEX</span>
-    <svg width="6" height="6.67" viewBox="0 0 6 6.67" fill="none"><path d="M3 0v6.67M0 3.33h6" stroke="currentColor" stroke-width=".9"/></svg>
+    <svg width="6" height="6.67" viewBox="0 0 6 6.67" fill="none" aria-hidden="true">
+      <path d="M3 0v6.67M0 3.33h6" stroke="currentColor" stroke-width=".9" />
+    </svg>
   </a>
 
-  <span class="wgrid__scroll err__hint">[// END OF ARCHIVE //]</span>
+  {!standalone && <span class="err__hint" aria-hidden="true">[// END OF ARCHIVE //]</span>}
 </section>
 
 <script>
-  // Periodic glitch bursts. Skipped behind the mobile gate (vanilla parity).
-  if (!document.documentElement.classList.contains('is-gated')) {
-    const room = document.querySelector<HTMLElement>('.err-room');
-    const head = room?.querySelector<HTMLElement>('.err__glitch');
-    const strip = room?.querySelector<HTMLElement>('.err__strip');
-    if (room && head) {
-      const GLYPHS = '▘▙▚▛▜▝▞▟▖▗▄▀█▌▐▓▒░';
-      const HEAD_TEXT = head.textContent!.trim();
-      const HEAD_PERIOD_MS = 10000;   // headline glitch once every 10 seconds
-      const HEAD_BURST_MS = 420;
-      const STRIP_PERIOD_MS = 15000;  // strip scramble once every 15 seconds
-      const STRIP_BURST_MS = 420;
-      const STRIP_SPANS = strip ? (Array.from(strip.querySelectorAll<HTMLElement>('.err__stripIn span'))) : [];
+  // Lens pass: barrel distortion, radial smear toward the rim, per-channel
+  // split, dithered ink speckle, 3px scanlines, crushed vignette, live grain.
+  // Values were tuned against a measured capture of the reference 404:
+  // centre red ~#d32319, corners ~#1c0503, ~3px scanline period.
+  type Lens = { draw: (src: HTMLCanvasElement, timeSec: number, pad: number) => void };
 
-      const rnd = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+  function createLens(target: HTMLCanvasElement): Lens | null {
+    const gl = target.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: false,
+    });
+    if (!gl) return null;
 
-      let headTimer = 0;
-      let stripTimer = 0;
-      let headBursting = false;
-      let stripBursting = false;
+    const vsSrc = `
+      attribute vec2 a_pos;
+      varying vec2 v_uv;
+      void main() {
+        v_uv = a_pos * 0.5 + 0.5;
+        gl_Position = vec4(a_pos, 0.0, 1.0);
+      }`;
 
-      // Glyph decoder: each character settles at a random moment inside durMs.
-      // rAF driven, with a MessageChannel pump fallback so bursts complete
-      // even when frame production is suspended.
-      function decode(el: HTMLElement, finalText: string, durMs: number, done: () => void) {
-        const chars = Array.from(finalText).map(ch => ({
-          ch,
-          settle: durMs * (0.15 + Math.random() * 0.75),
-          cur: ch === ' ' ? ' ' : rnd()
-        }));
-        const t0 = performance.now();
-        let stopped = false;
-        let lastPump = 0;
+    const fsSrc = `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform vec2 u_res;
+      uniform float u_time;
+      uniform float u_pad;
 
-        function step(now: number) {
-          if (stopped) return;
-          const t = now - t0;
-          let out = '';
-          let remaining = 0;
-          for (const c of chars) {
-            if (t >= c.settle) {
-              out += c.ch;
-            } else {
-              remaining++;
-              if (Math.random() < 0.35) c.cur = rnd();
-              out += c.cur;
-            }
-          }
-          el.textContent = out;
-          if (remaining === 0) {
-            stopped = true;
-            done();
-          }
+      float hash(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      // Barrel lens in aspect-corrected space; k grows the pull toward the rim.
+      vec2 lens(vec2 uv, float k, float aspect) {
+        vec2 d = uv - 0.5;
+        d.x *= aspect;
+        float r2 = dot(d, d);
+        d *= 0.80 + k * r2;
+        d.x /= aspect;
+        return 0.5 + d;
+      }
+
+      // View uv -> padded scene uv (texture is flipped: canvas row 0 is the top).
+      vec2 toScene(vec2 uv) {
+        vec2 s = 0.5 + (uv - 0.5) / u_pad;
+        return vec2(s.x, 1.0 - s.y);
+      }
+
+      void main() {
+        vec2 uv = v_uv;
+        float aspect = u_res.x / u_res.y;
+        vec2 d = uv - 0.5;
+        // r: 0 at centre, 1 at the corners.
+        float r = length(vec2(d.x * aspect, d.y)) / length(vec2(0.5 * aspect, 0.5));
+        float rim = smoothstep(0.35, 1.0, r);
+
+        // Radial smear: taps walk toward the centre, longer near the rim.
+        float smear = 0.11 * rim;
+        vec3 col = vec3(0.0);
+        for (int i = 0; i < 7; i++) {
+          float t = float(i) / 6.0;
+          vec2 base = 0.5 + d * (1.0 - smear * t);
+          col.r += texture2D(u_tex, toScene(lens(base, 0.42, aspect))).r;
+          col.g += texture2D(u_tex, toScene(lens(base, 0.39, aspect))).g;
+          col.b += texture2D(u_tex, toScene(lens(base, 0.36, aspect))).b;
         }
+        col /= 7.0;
 
-        function rafLoop(now: number) {
-          if (stopped) return;
-          step(now);
-          requestAnimationFrame(rafLoop);
-        }
-        requestAnimationFrame(rafLoop);
+        // Ink amount from the red channel (ground red = 0.91), then dither it
+        // so black prints as speckle that frays harder toward the rim.
+        float ink = clamp(1.0 - col.r / 0.91, 0.0, 1.0);
+        vec2 px = floor(gl_FragCoord.xy);
+        float n = hash(px + floor(u_time * 18.0) * 17.0);
+        float spread = 0.18 + 0.55 * rim;
+        float speck = smoothstep(n - spread, n + spread, ink * (1.15 - 0.35 * rim));
+        vec3 ground = vec3(0.86, 0.15, 0.10);
+        vec3 inkCol = vec3(0.02, 0.004, 0.006);
+        vec3 outc = mix(ground, inkCol, speck);
+        // Keep the per-channel fringe from the split taps along the rim.
+        outc += (col - vec3(col.r)) * vec3(0.0, 0.9, 1.1) * rim * 0.6;
 
-        const ch = new MessageChannel();
-        ch.port1.onmessage = () => {
-          if (stopped) return;
-          const now = performance.now();
-          if (now - lastPump >= 16) {
-            lastPump = now;
-            step(now);
-          }
-          if (!stopped) ch.port2.postMessage(0);
-        };
-        ch.port2.postMessage(0);
+        // Horizontal scanlines (~3px period) with a faint banding roll.
+        float scan = 0.93 + 0.07 * sin(gl_FragCoord.y * 2.0944);
+        float band = 0.97 + 0.03 * sin(uv.y * 38.0 - u_time * 1.4);
+        outc *= scan * band;
 
-        (el as any)._pump = ch;
+        // Vignette crushes the corners to near black.
+        outc *= mix(1.0, 0.1, smoothstep(0.3, 1.05, r));
+
+        // Grain.
+        outc += (hash(px * 1.37 + u_time * 61.0) - 0.5) * 0.07;
+
+        gl_FragColor = vec4(clamp(outc, 0.0, 1.0), 1.0);
+      }`;
+
+    const compile = (type: number, src: string) => {
+      const sh = gl.createShader(type);
+      if (!sh) return null;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
       }
+      return sh;
+    };
 
-      function headBurst() {
-        if (headBursting) return;
-        headBursting = true;
-        room.classList.add('is-glitching');
-        decode(head, HEAD_TEXT, HEAD_BURST_MS, () => {
-          head.textContent = HEAD_TEXT;
-          room.classList.remove('is-glitching');
-          headBursting = false;
-        });
-      }
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram();
+    if (!prog) return null;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
 
-      function stripBurst() {
-        if (stripBursting || !STRIP_SPANS.length || !strip) return;
-        stripBursting = true;
-        strip.classList.add('is-glitching');
-        let pending = STRIP_SPANS.length;
-        STRIP_SPANS.forEach(el => {
-          if (!el.dataset.final) el.dataset.final = el.textContent!;
-          decode(el, el.dataset.final!, STRIP_BURST_MS, () => {
-            el.textContent = el.dataset.final!;
-            if (--pending === 0) {
-              strip.classList.remove('is-glitching');
-              stripBursting = false;
-            }
-          });
-        });
-      }
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-      function headLoop() {
-        headTimer = setTimeout(() => {
-          headBurst();
-          headLoop();
-        }, HEAD_PERIOD_MS);
-      }
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-      function stripLoop() {
-        stripTimer = setTimeout(() => {
-          stripBurst();
-          stripLoop();
-        }, STRIP_PERIOD_MS);
-      }
+    const uRes = gl.getUniformLocation(prog, 'u_res');
+    const uTime = gl.getUniformLocation(prog, 'u_time');
+    const uPad = gl.getUniformLocation(prog, 'u_pad');
+    gl.uniform1i(gl.getUniformLocation(prog, 'u_tex'), 0);
 
-      headLoop();
-      stripLoop();
-    }
+    return {
+      draw(src, timeSec, pad) {
+        if (gl.isContextLost()) return;
+        gl.viewport(0, 0, target.width, target.height);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+        gl.uniform2f(uRes, target.width, target.height);
+        gl.uniform1f(uTime, timeSec);
+        gl.uniform1f(uPad, pad);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+    };
   }
+
+  // Procedural 462x1050 ticket field with odd-column vertical mirror & +-40px eased pointer camera
+  (function () {
+    const room = document.querySelector<HTMLElement>('.err-room');
+    if (!room) return;
+
+    const motionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const isMotionPaused = () =>
+      motionMql.matches || document.documentElement.classList.contains('fx-paused');
+
+    const canvas = room.querySelector<HTMLCanvasElement>('.err__field');
+    if (!canvas) return;
+
+    // The ticket field is drawn flat into an offscreen scene, padded past the
+    // viewport so the barrel lens has real content to pull in from the edges.
+    // The visible canvas then presents it through a WebGL lens pass, or a
+    // plain 2D copy when WebGL is unavailable.
+    const scene = document.createElement('canvas');
+    const ctx = scene.getContext('2d');
+    if (!ctx) return;
+    const SCENE_PAD = 1.4;
+    let padX = 0;
+    let padY = 0;
+
+    const lens = createLens(canvas);
+    const flat = lens ? null : canvas.getContext('2d');
+    if (!lens && !flat) return;
+    room.classList.add(lens ? 'err--lens' : 'err--flat');
+
+    const TILE_W = 462;
+    const TILE_H = 1050;
+    const GUTTER = 10;
+    const PITCH_X = TILE_W + GUTTER;
+    const PITCH_Y = TILE_H + GUTTER;
+    const PHASE_X = 257;
+    const PHASE_Y = 10;
+    const CAM_RANGE = 40;
+    const CAM_LERP = 0.06;
+
+    const tileCanvas = document.createElement('canvas');
+    const tileCtx = tileCanvas.getContext('2d');
+    let tileScale = 0;
+
+    let dpr = 1;
+    let viewW = 1;
+    let viewH = 1;
+    let isVisible = false;
+    let rafId = 0;
+    let lastTs = 0;
+    let driftTime = 0;
+
+    let targetCamX = 0;
+    let targetCamY = 0;
+    let camX = 0;
+    let camY = 0;
+    let nextGlitchAt = 2.6;
+    let glitchUntil = 0;
+    let glitchSeed = 0;
+
+    function paintTile(scale: number) {
+      if (!tileCtx || scale === tileScale) return;
+      tileScale = scale;
+
+      tileCanvas.width = TILE_W * scale;
+      tileCanvas.height = TILE_H * scale;
+      tileCtx.setTransform(scale, 0, 0, scale, 0, 0);
+      tileCtx.clearRect(0, 0, TILE_W, TILE_H);
+
+      const blackInk = 'rgba(6, 1, 2, 0.92)';
+      const blackMid = 'rgba(6, 1, 2, 0.72)';
+      const blackSoft = 'rgba(6, 1, 2, 0.46)';
+      const blackGhost = 'rgba(6, 1, 2, 0.16)';
+
+      tileCtx.fillStyle = '#e8271c';
+      tileCtx.fillRect(0, 0, TILE_W, TILE_H);
+      tileCtx.strokeStyle = 'rgba(6, 1, 2, 0.55)';
+      tileCtx.lineWidth = 1;
+      tileCtx.strokeRect(0.5, 0.5, TILE_W - 1, TILE_H - 1);
+
+      tileCtx.font = '7.5px "PP Supply Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      tileCtx.textBaseline = 'top';
+
+      const putL = (x: number, y: number, text: string, color = blackInk) => {
+        tileCtx.fillStyle = color;
+        tileCtx.textAlign = 'left';
+        tileCtx.fillText(text, x, y);
+      };
+      const putR = (x: number, y: number, text: string, color = blackInk) => {
+        tileCtx.fillStyle = color;
+        tileCtx.textAlign = 'right';
+        tileCtx.fillText(text, x, y);
+      };
+
+      const drawDots = (y: number) => {
+        tileCtx.fillStyle = blackSoft;
+        for (let x = 14; x <= TILE_W - 16; x += 8) {
+          tileCtx.fillRect(x, y, 2, 1);
+        }
+      };
+
+      putL(14, 14, '//');
+      putL(110, 14, 'TARGET UNRESOLVED // RETURN INDEX', blackMid);
+      putR(TILE_W - 14, 14, '//');
+
+      putL(14, 46, 'SECTOR 062-X');
+      putL(116, 46, 'AUTH: INVALID', blackMid);
+      putR(TILE_W - 14, 46, 'ERR_PKT', blackMid);
+      putL(14, 58, 'TERMINAL', blackMid);
+      putL(116, 58, '00', blackMid);
+      putL(170, 58, '404', blackMid);
+
+      drawDots(94);
+
+      putL(14, 126, 'WARNING');
+      putL(296, 126, 'PROTOCOL 062-X', blackMid);
+      putR(TILE_W - 14, 126, 'ACCESS DENIED');
+
+      // Barcode
+      const bars = [2, 1, 3, 1, 1, 2, 1, 4, 1, 2, 1, 1, 3, 2, 1, 2, 1, 1, 2, 3, 1, 2, 1, 2, 3, 1, 2];
+      let bx = 14;
+      tileCtx.fillStyle = blackInk;
+      for (let i = 0; i < bars.length; i++) {
+        const w = bars[i];
+        if (i % 2 === 0) tileCtx.fillRect(bx, 150, w, 16);
+        bx += w + 1.5;
+      }
+
+      const steps = ['UPLINK', 'CHECKSUM', 'ROUTE', 'TOKEN', 'HANDSHAKE', 'RECOVERY'];
+      const states = ['LOST', 'CORRUPT', 'NULL', 'EXPIRED', 'DROPPED', 'STANDBY'];
+      for (let i = 0; i < steps.length; i++) {
+        const y = 192 + i * 13;
+        putL(200, y, '00' + i, blackMid);
+        putL(296, y, steps[i], blackMid);
+        putR(TILE_W - 14, y, states[i], blackInk);
+      }
+
+      drawDots(290);
+      putL(14, 326, 'STATUS', blackMid);
+      putR(TILE_W - 14, 326, 'FAULT // 404');
+
+      tileCtx.fillStyle = '#050102';
+      tileCtx.fillRect(14, 356, TILE_W - 28, 16);
+      putL(22, 360, 'RE-ESTABLISH UPLINK // SECTOR 062-X', '#e8271c');
+      putR(TILE_W - 22, 360, '// 404', '#e8271c');
+
+      drawDots(424);
+
+      // Center wireframe globe / reticle inside ticket body
+      const cx = TILE_W * 0.5;
+      const cy = 516;
+      const r = 68;
+      tileCtx.strokeStyle = blackGhost;
+      tileCtx.lineWidth = 1;
+      tileCtx.beginPath();
+      tileCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      tileCtx.stroke();
+      tileCtx.beginPath();
+      tileCtx.ellipse(cx, cy, r * 0.52, r, 0, 0, Math.PI * 2);
+      tileCtx.ellipse(cx, cy, r, r * 0.38, 0, 0, Math.PI * 2);
+      tileCtx.moveTo(24, cy);
+      tileCtx.lineTo(TILE_W - 24, cy);
+      tileCtx.moveTo(cx, cy - r - 20);
+      tileCtx.lineTo(cx, cy + r + 20);
+      tileCtx.stroke();
+
+      // Lower ticket block (y = 588..1050)
+      const LOGO_Y = 602;
+      putL(14, LOGO_Y, '404');
+      putL(48, LOGO_Y, '//');
+      putL(310, LOGO_Y, '000', blackMid);
+      putL(310, LOGO_Y + 38, 'THROUGH ALL POSSIBLE TRACES', blackMid);
+      putL(310, LOGO_Y + 50, 'TARGET ROUTE UNRESOLVED', blackMid);
+      putL(310, LOGO_Y + 62, 'CHECKSUM MISMATCH AT NODE', blackMid);
+
+      // Bold geometric cross & corner L-brackets in lower ticket block
+      tileCtx.strokeStyle = '#050102';
+      tileCtx.lineWidth = 22;
+      tileCtx.lineCap = 'butt';
+      tileCtx.beginPath();
+      tileCtx.moveTo(TILE_W - 96, 18);
+      tileCtx.arcTo(TILE_W - 18, 18, TILE_W - 18, 96, 26);
+      tileCtx.lineTo(TILE_W - 18, 96);
+      tileCtx.stroke();
+
+      tileCtx.beginPath();
+      tileCtx.moveTo(18, TILE_H - 96);
+      tileCtx.arcTo(18, TILE_H - 18, 96, TILE_H - 18, 26);
+      tileCtx.lineTo(96, TILE_H - 18);
+      tileCtx.stroke();
+
+      // Large stylized ring/emblem in lower sector
+      tileCtx.strokeStyle = 'rgba(6, 1, 2, 0.84)';
+      tileCtx.lineWidth = 14;
+      tileCtx.beginPath();
+      tileCtx.arc(154, 836, 92, 0.25 * Math.PI, 1.85 * Math.PI);
+      tileCtx.stroke();
+      tileCtx.lineWidth = 1;
+      tileCtx.strokeStyle = blackSoft;
+      tileCtx.strokeRect(24, 710, 260, 260);
+
+      putL(14, 996, 'SIGNAL TRACE TERMINATED', blackMid);
+      putL(14, 1024, '000', blackMid);
+      putR(TILE_W - 14, 1024, 'END OF SECTOR', blackMid);
+    }
+
+    function drawFrame(timeSec: number, allowDynamic: boolean) {
+      if (!ctx) return;
+      // Scene space = view space shifted by the lens padding (1 scene px per CSS px).
+      ctx.setTransform(1, 0, 0, 1, padX, padY);
+      ctx.fillStyle = '#e8271c';
+      ctx.fillRect(-padX, -padY, scene.width, scene.height);
+
+      const ox = allowDynamic ? camX : 0;
+      const oy = allowDynamic ? camY : 0;
+      const minX = -padX - 32;
+      const maxX = viewW + padX + 32;
+      const minY = -padY - 32;
+      const maxY = viewH + padY + 32;
+
+      const startCol = Math.floor((minX + ox - PHASE_X) / PITCH_X) - 1;
+      const endCol = Math.ceil((maxX + ox - PHASE_X) / PITCH_X) + 1;
+      const startRow = Math.floor((minY + oy - PHASE_Y) / PITCH_Y) - 1;
+      const endRow = Math.ceil((maxY + oy - PHASE_Y) / PITCH_Y) + 1;
+
+      for (let col = startCol; col <= endCol; col++) {
+        const x = PHASE_X + col * PITCH_X - ox;
+        const mirrored = Math.abs(col % 2) === 1;
+        for (let row = startRow; row <= endRow; row++) {
+          const y = PHASE_Y + row * PITCH_Y - oy;
+          if (x + TILE_W < minX || x > maxX || y + TILE_H < minY || y > maxY) continue;
+          ctx.save();
+          if (mirrored) {
+            ctx.translate(x, y + TILE_H);
+            ctx.scale(1, -1);
+            ctx.drawImage(tileCanvas, 0, 0, TILE_W, TILE_H);
+          } else {
+            ctx.drawImage(tileCanvas, x, y, TILE_W, TILE_H);
+          }
+          ctx.restore();
+        }
+      }
+
+      if (allowDynamic && timeSec < glitchUntil) {
+        for (let b = 0; b < 2; b++) {
+          const sy = ((Math.sin(glitchSeed * 19.3 + b * 4.7) * 0.5 + 0.5) * 0.8 + 0.1) * viewH;
+          const sh = 10 + ((b * 7 + Math.floor(glitchSeed * 11)) % 18);
+          const shift = (b % 2 === 0 ? 1 : -1) * (6 + (Math.floor(glitchSeed * 17) % 8));
+          ctx.fillStyle = b % 2 === 0 ? 'rgba(6, 1, 2, 0.22)' : 'rgba(84, 220, 255, 0.14)';
+          ctx.fillRect(-padX, sy, scene.width, sh);
+          ctx.drawImage(scene, 0, padY + sy, scene.width, sh, shift - padX, sy, scene.width, sh);
+        }
+      }
+
+      present(timeSec);
+    }
+
+    function present(timeSec: number) {
+      if (lens) {
+        lens.draw(scene, timeSec, SCENE_PAD);
+      } else if (flat) {
+        flat.setTransform(1, 0, 0, 1, 0, 0);
+        flat.drawImage(scene, padX, padY, viewW, viewH, 0, 0, canvas!.width, canvas!.height);
+      }
+    }
+
+    function resize() {
+      const rect = room!.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      viewW = Math.max(1, Math.round(rect.width));
+      viewH = Math.max(1, Math.round(rect.height));
+      canvas!.width = Math.round(viewW * dpr);
+      canvas!.height = Math.round(viewH * dpr);
+      scene.width = Math.round(viewW * SCENE_PAD);
+      scene.height = Math.round(viewH * SCENE_PAD);
+      padX = (scene.width - viewW) / 2;
+      padY = (scene.height - viewH) / 2;
+      paintTile(1);
+      drawFrame(driftTime, !isMotionPaused());
+    }
+
+    function tick(now: number) {
+      rafId = 0;
+      if (isMotionPaused() || !isVisible || document.hidden) return;
+
+      const dt = lastTs ? Math.min(0.05, (now - lastTs) / 1000) : 0.016;
+      lastTs = now;
+      driftTime += dt;
+
+      const ease = 1 - Math.pow(1 - CAM_LERP, dt * 60);
+      camX += (targetCamX - camX) * ease;
+      camY += (targetCamY - camY) * ease;
+
+      if (driftTime >= nextGlitchAt) {
+        glitchUntil = driftTime + 0.18 + (Math.sin(driftTime * 7.1) * 0.5 + 0.5) * 0.16;
+        glitchSeed = driftTime;
+        nextGlitchAt = driftTime + 4.5 + (Math.cos(driftTime * 3.7) * 0.5 + 0.5) * 4.5;
+      }
+
+      drawFrame(driftTime, true);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (rafId || isMotionPaused() || !isVisible || document.hidden) return;
+      lastTs = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTs = 0;
+    }
+
+    room.addEventListener(
+      'pointermove',
+      (e: PointerEvent) => {
+        if (isMotionPaused()) return;
+        const nx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+        const ny = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+        targetCamX = nx * (CAM_RANGE * 2);
+        targetCamY = ny * (CAM_RANGE * 2);
+      },
+      { passive: true }
+    );
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible && !isMotionPaused()) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0.01 }
+    );
+    io.observe(room);
+
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('fx:change', () => {
+      if (isMotionPaused()) {
+        stopLoop();
+        camX = 0;
+        camY = 0;
+        drawFrame(driftTime, false);
+      } else {
+        startLoop();
+      }
+    });
+
+    motionMql.addEventListener?.('change', () => {
+      if (isMotionPaused()) {
+        stopLoop();
+        camX = 0;
+        camY = 0;
+        drawFrame(driftTime, false);
+      } else {
+        startLoop();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopLoop();
+      else if (isVisible && !isMotionPaused()) startLoop();
+    });
+
+    resize();
+  })();
 </script>

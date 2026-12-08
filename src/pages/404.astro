@@ -1,0 +1,13 @@
+---
+/* 404.astro - Standalone 404 Error Room reusing ErrRoom with standalone=true. */
+import Layout from '../layouts/Layout.astro';
+import ErrRoom from '../components/ErrRoom.astro';
+---
+
+<Layout
+  title="AffanShz // 404 // Signal Lost"
+  description="Requested sector does not exist."
+  noindex
+>
+  <ErrRoom standalone />
+</Layout>
