@@ -1,60 +1,84 @@
 ---
-/* Hero.astro — SECTOR 01 // INDEX: hero typography, case-file narrative
-   virtual column, and tactical HUD instrument panel. */
+/* Hero.astro - SECTOR 01 // INDEX.
+   Structure follows unbelievablycrap.com's index (antislop-pixel capture):
+   a sticky stage holding a dithered RGB-dot centrepiece over a dithered
+   ground, with the case-file story scrolling past on both sides of the
+   centre axis and the HUD rails at the edges. The centrepiece is original:
+   a ray-marched smartphone rendered as ordered-dither RGB dots. */
 ---
 
-<section class="about" id="sec-index" data-section="mask">
+<section class="about" id="sec-index" data-section="mask" aria-labelledby="hero-title">
+  <div class="about__sticky">
+    <canvas class="about__terrain" aria-hidden="true"></canvas>
+    <canvas class="about__object" aria-hidden="true"></canvas>
 
-  <!-- Hero Typography -->
-  <div class="about__hero">
-    <h1 class="about__title anim-line" style="--i:0">AFFAN SHAHZADA</h1>
-    <div class="about__sub anim-line" style="--i:1">
-      <b>//</b>
-      <span>MOBILE SOFTWARE ENGINEER</span>
-      <b>//</b>
-      <span>FLUTTER • BLOC • MOBILE AI</span>
-      <b>//</b>
-      <span>SEMARANG</span>
+    <!-- Compact Inline Telemetry Strip (visible below 1180px where side HUD rails hide) -->
+    <div class="about__telstrip" aria-hidden="true">
+      <span>OPERATIVE: SEMARANG, ID</span>
+      <span class="about__telstrip-sep">//</span>
+      <span>06.9668&deg; S 110.4165&deg; E</span>
+      <span class="about__telstrip-sep">//</span>
+      <span>UDINUS &apos;24</span>
+    </div>
+
+    <div class="about__hero">
+      <h1 class="about__title anim-line" id="hero-title" style="--i:0">
+        <span>AFFAN</span>
+        <span>SHAHZADA</span>
+      </h1>
+      <div class="about__sub anim-line" style="--i:1">
+        <b>//</b>
+        <span>MOBILE SOFTWARE ENGINEER</span>
+        <b>//</b>
+        <span>FLUTTER • BLOC • MOBILE AI</span>
+        <b>//</b>
+        <span>SEMARANG</span>
+      </div>
+      <div class="about__ctas anim-line" style="--i:2">
+        <a class="about__cta about__cta--primary" href="#sec-work" data-scramble>
+          <span data-label>Inspect Selected Work</span>
+        </a>
+        <a
+          class="about__cta"
+          href="https://github.com/AffanShz?tab=repositories"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>GitHub Repositories</span>
+        </a>
+        <a class="about__cta" href="mailto:affanshahzada@gmail.com">
+          <span>affanshahzada@gmail.com</span>
+        </a>
+      </div>
     </div>
   </div>
 
-  <!-- Tactical Case-File Narrative (Virtual Scroll Column) -->
-  <div class="about__stage" id="aboutStage">
+  <!-- Case-file story: scrolls over the sticky stage, split around the centre axis -->
+  <div class="about__story" id="aboutStage">
     <div class="about__column" id="aboutColumn">
-      <div class="about__line" data-side="l">
-        <p class="anim-line" style="--i:2"><span class="tag">// 001</span>CASE FILE: MOBILE ENGINEER — UDINUS INFORMATICS</p>
-      </div>
-      <div class="about__line" data-side="r">
-        <p class="anim-line" style="--i:3">Informatics Engineering undergraduate at Dian Nuswantoro University (Batch 2024).</p>
-      </div>
-      <div class="about__line" data-side="l">
-        <p class="anim-line" style="--i:4">Native-performance cross-platform mobile engineering: Flutter, BLoC state management, clean architecture.</p>
-      </div>
-      <div class="about__line" data-side="r">
-        <p class="anim-line" style="--i:5"><span class="tag">// 002</span>CLOUD &amp; OFFLINE-FIRST — Supabase realtime sync, REST, Hive NoSQL encrypted with AES-256.</p>
-      </div>
-      <div class="about__line" data-side="l">
-        <p class="anim-line" style="--i:6">Applied AI: computer-vision diagnostics and on-device local LLM inference.</p>
-      </div>
-      <div class="about__line" data-side="r">
-        <p class="anim-line" style="--i:7">Fluid user interfaces backed by production-grade, maintainable code. 20+ open-source repos archived on GitHub.</p>
-      </div>
-      <div class="about__line" data-side="l">
-        <p class="anim-line" style="--i:8"><span class="tag">// 003</span>SECURITY &amp; CRAFT — Pixel-perfect motion, OWASP MASVS guidelines, zero compromise.</p>
-      </div>
-      <div class="about__line" data-side="r">
-        <p class="anim-line" style="--i:9">Keep scrolling to enter the project archive.</p>
-      </div>
-      <div class="about__line" data-side="c">
-        <p class="anim-line" style="--i:10">// READY FOR ENGAGEMENT // SCROLL INTO THE ARCHIVE //</p>
-      </div>
+      <div class="about__line" data-side="l"><p><span class="tag">// 001</span>CASE FILE: MOBILE ENGINEER, UDINUS INFORMATICS</p></div>
+      <div class="about__line" data-side="r"><p>Informatics Engineering undergraduate at Dian Nuswantoro University (Batch 2024).</p></div>
+      <div class="about__line" data-side="l"><p>Native-performance cross-platform mobile engineering.</p></div>
+      <div class="about__line" data-side="l"><p>Flutter, BLoC state management, clean architecture.</p></div>
+      <div class="about__line" data-side="r"><p>Every screen built to hold up on a cheap phone and a bad signal.</p></div>
+      <div class="about__line" data-side="r"><p><span class="tag">// 002</span>CLOUD &amp; OFFLINE-FIRST</p></div>
+      <div class="about__line" data-side="l"><p>Supabase realtime sync and REST.</p></div>
+      <div class="about__line" data-side="l"><p>Hive NoSQL encrypted with AES-256.</p></div>
+      <div class="about__line" data-side="r"><p>The app keeps working when the network does not.</p></div>
+      <div class="about__line" data-side="l"><p>Applied AI: computer-vision crop diagnostics.</p></div>
+      <div class="about__line" data-side="r"><p>On-device local LLM inference, no cloud round trip.</p></div>
+      <div class="about__line" data-side="l"><p>Native Rust tooling for the Windows desktop.</p></div>
+      <div class="about__line" data-side="r"><p>Fluid interfaces backed by maintainable code. <a class="about__link" href="https://github.com/AffanShz?tab=repositories" target="_blank" rel="noopener noreferrer">View repositories on GitHub</a>.</p></div>
+      <div class="about__line" data-side="l"><p><span class="tag">// 003</span>SECURITY &amp; CRAFT</p></div>
+      <div class="about__line" data-side="r"><p>Pixel-level motion, OWASP MASVS guidelines.</p></div>
+      <div class="about__line" data-side="l"><p>Keep scrolling to enter the project archive.</p></div>
+      <div class="about__line" data-side="c"><p>// READY FOR ENGAGEMENT // SCROLL INTO THE ARCHIVE //</p></div>
     </div>
   </div>
 
-  <!-- Tactical HUD Instrument Panel -->
+  <!-- Tactical HUD Instrument Panel (Desktop >= 1180px only, inside safe side gutters) -->
   <div class="hud" aria-hidden="true">
-
-    <!-- Radar Telemetry Map -->
+    <!-- Top-Left Radar Telemetry Map -->
     <div class="hud__map">
       <div class="hud__mapbox">
         <span class="hud__corner hud__corner--tl"></span>
@@ -72,23 +96,32 @@
       <div class="hud__maplabels">
         <p class="r1 hud__sep" style="left:0">//</p>
         <p class="r1" style="left:14px">OPERATIVE ACTIVE</p>
-        <p class="r1" style="left:170px">SEMARANG, ID</p>
+        <p class="r1" style="left:168px">SEMARANG, ID</p>
         <p class="r1 hud__sep" style="left:265px">//</p>
-        <p class="r2" style="left:14px">UNIT: UDINUS '24</p>
-        <p class="r2 hud__sep" style="left:110px">//</p>
-        <p class="r2" style="left:125px">STATUS: NOMINAL</p>
+        <p class="r2" style="left:14px">UNIT: UDINUS &apos;24</p>
+        <p class="r2 hud__sep" style="left:118px">//</p>
+        <p class="r2" style="left:134px">STATUS: NOMINAL</p>
       </div>
     </div>
 
-    <!-- Top Right Ticker Marquee -->
-    <div class="hud__ticker">
-      <div class="hud__tick">
-        <p>AFFAN SHAHZADA</p><p class="hud__sep">//</p>
-        <p>MOBILE SOFTWARE ENGINEER</p><p class="hud__sep">//</p>
-        <p>FLUTTER • BLOC • MOBILE AI</p><p class="hud__sep">//</p>
-        <p>AFFAN SHAHZADA</p><p class="hud__sep">//</p>
-        <p>MOBILE SOFTWARE ENGINEER</p><p class="hud__sep">//</p>
-        <p>FLUTTER • BLOC • MOBILE AI</p><p class="hud__sep">//</p>
+    <!-- Top-Right Ticker Marquee & Capability Readout -->
+    <div class="hud__right">
+      <div class="hud__ticker">
+        <div class="hud__tick">
+          <p>AFFAN SHAHZADA</p><p class="hud__sep">//</p>
+          <p>MOBILE SOFTWARE ENGINEER</p><p class="hud__sep">//</p>
+          <p>FLUTTER • BLOC • MOBILE AI</p><p class="hud__sep">//</p>
+          <p>AFFAN SHAHZADA</p><p class="hud__sep">//</p>
+          <p>MOBILE SOFTWARE ENGINEER</p><p class="hud__sep">//</p>
+          <p>FLUTTER • BLOC • MOBILE AI</p><p class="hud__sep">//</p>
+        </div>
+      </div>
+
+      <div class="hud__specs">
+        <div class="hud__specrow"><span>CORE</span><span>FLUTTER / DART</span></div>
+        <div class="hud__specrow"><span>STATE</span><span>BLOC / CLEAN ARCH</span></div>
+        <div class="hud__specrow"><span>SYNC</span><span>SUPABASE / HIVE AES</span></div>
+        <div class="hud__specrow"><span>SYSTEM</span><span>RUST EGUI / OLLAMA</span></div>
       </div>
     </div>
 
@@ -100,25 +133,25 @@
       <p>110.4165&deg; E</p><p class="hud__sep">//</p>
     </div>
 
-    <!-- Tactical Status Panel -->
+    <!-- Tactical Status Panel (Bottom Left) -->
     <div class="hud__panel">
       <div class="hud__panelbody">
         <div class="hud__row">
           <p>TACTICAL SYSTEM</p>
-          <p style="color:var(--ui-red)">ACTIVE</p>
+          <p class="hud__active">ACTIVE</p>
         </div>
         <div class="hud__pair">
-          <span class="hud__sep">// CLEARANCE</span>
-          <span>LEVEL_04</span>
+          <span class="hud__sep">// FOCUS</span>
+          <span>MOBILE &amp; AI</span>
         </div>
         <div class="hud__pair">
-          <span class="hud__sep">// PROTOCOL</span>
-          <span>STEALTH_V2</span>
+          <span class="hud__sep">// DOMAIN</span>
+          <span>AFFANSHZ.DEV</span>
         </div>
       </div>
     </div>
 
-    <!-- Slashes Progress Bar -->
+    <!-- Slashes Progress Bar (driven by native scroll) -->
     <div class="hud__progress">
       <div class="hud__ends">
         <p>000</p><p>100</p>
@@ -131,159 +164,394 @@
       </div>
     </div>
 
-    <p class="hud__scroll">[SCROLL TO ENGAGE]</p>
+    <p class="hud__scroll">SCROLL</p>
   </div>
 </section>
 
 <script>
-  // Skipped entirely behind the mobile gate (parity with vanilla mount rules)
-  if (!document.documentElement.classList.contains('is-gated')) {
+  // Passive HUD pointer tracker & native scroll progress (zero background rAF loop)
+  (function () {
+    const section = document.querySelector<HTMLElement>('.about');
+    const root = document.querySelector<HTMLElement>('.hud');
+    if (!section || !root) return;
 
-    // ---- Virtual Scroll Accumulator & Narrative Column Mover ----------
-    // The column consumes wheel input while the INDEX sector owns the
-    // viewport; at either travel boundary the wheel is released to native
-    // page scroll, so scrolling flows seamlessly into the next sector.
-    (function () {
-      const stage = document.querySelector<HTMLElement>('#aboutStage');
-      const column = document.querySelector<HTMLElement>('#aboutColumn');
-      if (!stage || !column) return;
+    const dot = root.querySelector<HTMLElement>('.hud__dot');
+    const box = root.querySelector<HTMLElement>('.hud__mapbox');
+    const readX = root.querySelector<HTMLElement>('.hud__xy--x span');
+    const readY = root.querySelector<HTMLElement>('.hud__xy--y span');
+    const fill = root.querySelector<HTMLElement>('.hud__fill');
 
-      const section = stage.closest('section')!;
+    let boxW = 283, boxH = 142;
+    const dotSize = 4;
 
-      let targetY = 0;
-      let currentY = 0;
-      let maxTravel = 1600;
-      let raf = 0;
-
-      function measure() {
-        const colHeight = column.scrollHeight || 1800;
-        maxTravel = Math.max(200, colHeight - window.innerHeight * 0.4);
-      }
-      measure();
-      window.addEventListener('resize', measure);
-
-      // Hybrid frame driver: rAF with a MessageChannel pump fallback so the
-      // loop keeps stepping when frame production is suspended (idle webview).
-      // The pump yields whenever real frames are flowing (dedup by lastRaf).
-      let stopped = false;
-      function hybridLoop(stepFn: (now: number) => void) {
-        let lastRaf = 0;
-        let lastPump = 0;
-        function rafLoop(now: number) {
-          lastRaf = now;
-          stepFn(now);
-          requestAnimationFrame(rafLoop);
-        }
-        requestAnimationFrame(rafLoop);
-        const ch = new MessageChannel();
-        ch.port1.onmessage = () => {
-          if (stopped) return;
-          const now = performance.now();
-          if (now - lastRaf > 50 && now - lastPump >= 16) {
-            lastPump = now;
-            stepFn(now);
-          }
-          ch.port2.postMessage(0);
-        };
-        ch.port2.postMessage(0);
-        (stepFn as any)._pump = ch;
-      }
-
-      function loop(now: number) {
-        if (stopped) return;
-        // Smooth dampening towards target
-        const dy = (targetY - currentY) * 0.08;
-        currentY += dy;
-
-        column.style.transform = `translateY(-${currentY.toFixed(2)}px)`;
-
-        // Dispatch scroll progress to HUD
-        const progress = Math.max(0, Math.min(1, currentY / maxTravel));
-        window.dispatchEvent(new CustomEvent('about:scroll', {
-          detail: { progress, travel: currentY, max: maxTravel }
-        }));
-      }
-      hybridLoop(loop);
-
-      // Sector owns the viewport while its top has not scrolled half-out
-      function inZone() {
-        const r = section.getBoundingClientRect();
-        return r.top > -window.innerHeight * 0.5;
-      }
-
-      function nudge(delta: number) {
-        const next = targetY + delta;
-        if ((next <= 0 && targetY <= 0) || (next >= maxTravel && targetY >= maxTravel)) {
-          return false; // boundary reached — hand the gesture to native page scroll
-        }
-        targetY = Math.max(0, Math.min(maxTravel, next));
-        return true;
-      }
-
-      // Wheel: consumed only inside the sector and between column boundaries
-      window.addEventListener('wheel', e => {
-        if (!inZone()) return;
-        if (nudge(e.deltaY * 0.85)) e.preventDefault();
-      }, { passive: false });
-
-      // Keyboard mirrors wheel behaviour
-      window.addEventListener('keydown', e => {
-        if (!inZone()) return;
-        let step = 0;
-        if (e.key === 'ArrowDown' || e.key === 'PageDown') step = 120;
-        else if (e.key === 'ArrowUp' || e.key === 'PageUp') step = -120;
-        else if (e.key === 'Home') { e.preventDefault(); targetY = 0; return; }
-        else if (e.key === 'End') { e.preventDefault(); targetY = maxTravel; return; }
-        if (!step) return;
-        if (nudge(step)) e.preventDefault();
-      });
-    })();
-
-    // ---- HUD Pointer Tracking & Telemetry ------------------------------
-    (function () {
-      const root = document.querySelector<HTMLElement>('.hud');
-      if (!root) return;
-
-      const dot = root.querySelector<HTMLElement>('.hud__dot');
-      const box = root.querySelector<HTMLElement>('.hud__mapbox');
-      const readX = root.querySelector<HTMLElement>('.hud__xy--x span');
-      const readY = root.querySelector<HTMLElement>('.hud__xy--y span');
-      const fill = root.querySelector<HTMLElement>('.hud__fill');
-
-      let boxW = 283, boxH = 142;
-      const dotSize = 4;
-
-      function measure() {
-        if (!box) return;
+    function measure() {
+      if (box) {
         const r = box.getBoundingClientRect();
-        boxW = r.width;
-        boxH = r.height;
-      }
-      measure();
-      window.addEventListener('resize', measure);
-
-      // Remap clientX / clientY onto the 283x142 radar box
-      window.addEventListener('pointermove', e => {
-        const rx = e.clientX / window.innerWidth;
-        const ry = e.clientY / window.innerHeight;
-
-        const px = Math.max(0, Math.min(boxW - dotSize, rx * boxW));
-        const py = Math.max(0, Math.min(boxH - dotSize, ry * boxH));
-
-        if (dot) {
-          dot.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        if (r.width > 0) {
+          boxW = r.width;
+          boxH = r.height;
         }
+      }
+      updateScroll();
+    }
 
-        if (readX) readX.textContent = Math.round(rx * 999).toString().padStart(3, '0');
-        if (readY) readY.textContent = Math.round(ry * 999).toString().padStart(3, '0');
-      });
+    function updateScroll() {
+      if (!fill || !section) return;
+      const rect = section.getBoundingClientRect();
+      const maxScroll = Math.max(1, section.offsetHeight - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, -rect.top / maxScroll));
+      fill.style.width = (progress * 100).toFixed(1) + '%';
+    }
 
-      // Listen for scroll progress dispatches from the narrative column
-      window.addEventListener('about:scroll', e => {
-        if (!fill) return;
-        const progress = Math.max(0, Math.min(1, (e as CustomEvent).detail?.progress || 0));
-        fill.style.width = (progress * 100).toFixed(1) + '%';
-      });
-    })();
-  }
+    window.addEventListener('pointermove', (e: PointerEvent) => {
+      if (window.innerWidth < 1180) return;
+      const rx = e.clientX / Math.max(1, window.innerWidth);
+      const ry = e.clientY / Math.max(1, window.innerHeight);
+      const px = Math.max(0, Math.min(boxW - dotSize, rx * boxW));
+      const py = Math.max(0, Math.min(boxH - dotSize, ry * boxH));
+      if (dot) dot.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      if (readX) readX.textContent = Math.round(rx * 999).toString().padStart(3, '0');
+      if (readY) readY.textContent = Math.round(ry * 999).toString().padStart(3, '0');
+    }, { passive: true });
+
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+    measure();
+  })();
+
+  // Sticky stage: dithered phone centrepiece, dithered ground, story reveal.
+  (function () {
+    const section = document.querySelector<HTMLElement>('.about');
+    if (!section) return;
+    const objCanvas = section.querySelector<HTMLCanvasElement>('.about__object');
+    const terCanvas = section.querySelector<HTMLCanvasElement>('.about__terrain');
+    const hero = section.querySelector<HTMLElement>('.about__hero');
+    const octx = objCanvas?.getContext('2d') || null;
+    const tctx = terCanvas?.getContext('2d') || null;
+
+    const motionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const isMotionPaused = () =>
+      motionMql.matches || document.documentElement.classList.contains('fx-paused');
+
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+    function lattice(x: number, y: number) {
+      let h = (Math.imul(x, 1619) + Math.imul(y, 31337) + 1013) | 0;
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+      h ^= h >>> 15;
+      return (h >>> 0) / 4294967296;
+    }
+    function vnoise(x: number, y: number) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf);
+      const w = yf * yf * (3 - 2 * yf);
+      const a = lattice(xi, yi);
+      const b = lattice(xi + 1, yi);
+      const c = lattice(xi, yi + 1);
+      const d = lattice(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+    }
+
+    // ---- Phone SDF (object space, units ~ phone half-height 0.74) --------
+    const BX = 0.36, BY = 0.74, BZ = 0.042, RC = 0.1, RE = 0.03;
+    function sdPhone(x: number, y: number, z: number) {
+      const qx = Math.abs(x) - BX + RC;
+      const qy = Math.abs(y) - BY + RC;
+      const d2 = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - RC;
+      const wx = d2 + RE;
+      const wz = Math.abs(z) - BZ + RE;
+      let d = Math.hypot(Math.max(wx, 0), Math.max(wz, 0)) + Math.min(Math.max(wx, wz), 0) - RE;
+      // Camera bump on the back, top-left.
+      const cx = Math.abs(x + 0.19) - 0.1 + 0.05;
+      const cy = Math.abs(y - 0.56) - 0.1 + 0.05;
+      const c2 = Math.hypot(Math.max(cx, 0), Math.max(cy, 0)) + Math.min(Math.max(cx, cy), 0) - 0.05;
+      const cz = Math.abs(z + BZ + 0.012) - 0.016;
+      const dc = Math.hypot(Math.max(c2, 0), Math.max(cz, 0)) + Math.min(Math.max(c2, cz), 0);
+      if (dc < d) d = dc;
+      return d;
+    }
+
+    // Screen content in screen uv (0..1, origin top-left): a small app UI.
+    function screenInk(u: number, v: number) {
+      if (v < 0.035) return u > 0.42 && u < 0.58 ? 0.02 : 0.25; // status bar + notch
+      if (v < 0.13) return u > 0.08 && u < 0.6 && v > 0.07 && v < 0.1 ? 0.95 : 0.12; // title
+      if (v > 0.16 && v < 0.42) return u > 0.06 && u < 0.94 ? (v > 0.36 ? 0.6 : 0.85) : 0.1; // hero card
+      for (let i = 0; i < 4; i++) {
+        const top = 0.47 + i * 0.1;
+        if (v > top && v < top + 0.075) {
+          if (u > 0.06 && u < 0.18) return 0.7; // avatar
+          if (u > 0.22 && u < 0.8 && v < top + 0.03) return 0.75; // line
+          if (u > 0.22 && u < 0.6 && v > top + 0.045) return 0.35; // sub line
+          return 0.1;
+        }
+      }
+      if (v > 0.9) return u > 0.1 && u < 0.9 && v > 0.93 && v < 0.95 ? 0.5 : 0.14; // nav
+      return 0.08;
+    }
+
+    // ---- Object render state ---------------------------------------------
+    const CELL = 3;
+    let ow = 0, oh = 0, ogw = 0, ogh = 0;
+    let oimg: ImageData | null = null;
+    let pointerNX = 0, pointerNY = 0, camYaw = 0, camPitch = 0;
+
+    function sizeObject() {
+      if (!objCanvas || !octx) return;
+      const r = objCanvas.getBoundingClientRect();
+      ow = Math.max(1, Math.round(r.width));
+      oh = Math.max(1, Math.round(r.height));
+      ogw = Math.ceil(ow / CELL);
+      ogh = Math.ceil(oh / CELL);
+      objCanvas.width = ogw * CELL;
+      objCanvas.height = ogh * CELL;
+      oimg = octx.createImageData(objCanvas.width, objCanvas.height);
+    }
+
+    function drawObject(t: number) {
+      if (!octx || !oimg) return;
+      const data = oimg.data;
+      data.fill(0);
+      const W = objCanvas!.width;
+      const unit = (oh * 0.44) / BY; // px per object unit
+      const yaw = Math.sin(t * 0.32) * 0.62 + 0.35 + camYaw;
+      const pitch = -0.16 + Math.sin(t * 0.21) * 0.06 + camPitch;
+      const roll = 0.1;
+      const lift = Math.sin(t * 0.8) * 0.02;
+      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const cr = Math.cos(roll), sr = Math.sin(roll);
+
+      // view -> object: inverse of R = Rz(roll) * Rx(pitch) * Ry(yaw)
+      const toObj = (x: number, y: number, z: number): [number, number, number] => {
+        // undo roll
+        let x1 = cr * x + sr * y;
+        let y1 = -sr * x + cr * y;
+        let z1 = z;
+        // undo pitch (about x)
+        const y2 = cp * y1 + sp * z1;
+        const z2 = -sp * y1 + cp * z1;
+        // undo yaw (about y)
+        const x3 = cyw * x1 - syw * z2;
+        const z3 = syw * x1 + cyw * z2;
+        return [x3, y2, z3];
+      };
+      const toView = (x: number, y: number, z: number): [number, number, number] => {
+        const x1 = cyw * x + syw * z;
+        const z1 = -syw * x + cyw * z;
+        const y2 = cp * y - sp * z1;
+        const z2 = sp * y + cp * z1;
+        return [cr * x1 - sr * y2, sr * x1 + cr * y2, z2];
+      };
+      const [dx, dy, dz] = toObj(0, 0, -1);
+      const L = [-0.45, 0.55, 0.7];
+      const ll = Math.hypot(L[0], L[1], L[2]);
+      L[0] /= ll; L[1] /= ll; L[2] /= ll;
+      const E = 0.002;
+
+      for (let gy = 0; gy < ogh; gy++) {
+        const vy = -((gy * CELL + 1.5 - oh / 2) / unit) - lift;
+        for (let gx = 0; gx < ogw; gx++) {
+          const vx = (gx * CELL + 1.5 - ow / 2) / unit;
+          if (vx * vx + vy * vy > 0.72) continue; // bounding circle
+          let [px, py, pz] = toObj(vx, vy, 1.2);
+          let t2 = 0, hit = false;
+          for (let s = 0; s < 48; s++) {
+            const d = sdPhone(px + dx * t2, py + dy * t2, pz + dz * t2);
+            if (d < 0.0015) { hit = true; break; }
+            t2 += d;
+            if (t2 > 2.4) break;
+          }
+          if (!hit) continue;
+          const hx = px + dx * t2, hy = py + dy * t2, hz = pz + dz * t2;
+          let nx = sdPhone(hx + E, hy, hz) - sdPhone(hx - E, hy, hz);
+          let ny = sdPhone(hx, hy + E, hz) - sdPhone(hx, hy - E, hz);
+          let nz = sdPhone(hx, hy, hz + E) - sdPhone(hx, hy, hz - E);
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+          const [wnx, wny, wnz] = toView(nx, ny, nz);
+          const diff = Math.max(0, wnx * L[0] + wny * L[1] + wnz * L[2]);
+          const rim = Math.pow(1 - Math.max(0, wnz), 3);
+          let v = 0.1 + diff * 0.62 + rim * 0.35;
+
+          // Front glass: the screen shows the app UI; bezel stays dark.
+          if (nz > 0.9 && hz > 0) {
+            const su = (hx + BX - 0.03) / (2 * BX - 0.06);
+            const sv = (BY - 0.035 - hy) / (2 * BY - 0.07);
+            if (su > 0 && su < 1 && sv > 0 && sv < 1) {
+              const glare = Math.max(0, 1 - Math.abs(su - sv * 0.6 - 0.25) * 5) * 0.25;
+              v = screenInk(su, sv) * 0.9 + diff * 0.12 + glare;
+            } else v *= 0.35;
+          }
+
+          const bx = gx & 3, by = gy & 3;
+          if (v <= BAYER[bx + (by << 2)] / 16 * 0.95 + 0.03) continue;
+          // RGB phosphor dot: each cell leans to one channel, like a dithered scan.
+          const ch = lattice(gx, gy) * 3 | 0;
+          const base = 90 + Math.min(1, v) * 165;
+          const r = ch === 0 ? base : base * 0.62;
+          const g = ch === 1 ? base : base * 0.66;
+          const b = ch === 2 ? base : base * 0.7;
+          const ox = gx * CELL, oy = gy * CELL;
+          for (let yy = 0; yy < 2; yy++) {
+            let o = ((oy + yy) * W + ox) * 4;
+            for (let xx = 0; xx < 2; xx++, o += 4) {
+              data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
+            }
+          }
+        }
+      }
+      octx.putImageData(oimg, 0, 0);
+    }
+
+    // ---- Dithered ground -------------------------------------------------
+    const TCELL = 4;
+    let tgw = 0, tgh = 0;
+    let timg: ImageData | null = null;
+
+    function sizeTerrain() {
+      if (!terCanvas || !tctx) return;
+      const r = terCanvas.getBoundingClientRect();
+      tgw = Math.ceil(r.width / TCELL);
+      tgh = Math.ceil(r.height / TCELL);
+      terCanvas.width = tgw * 2;
+      terCanvas.height = tgh * 2;
+      timg = tctx.createImageData(terCanvas.width, terCanvas.height);
+    }
+
+    function drawTerrain(t: number) {
+      if (!tctx || !timg) return;
+      const data = timg.data;
+      data.fill(0);
+      const W2 = tgw * 2;
+      const shiftX = t * 1.6 + camYaw * 40;
+      const shiftY = camPitch * 30;
+      const y0 = Math.floor(tgh * 0.38);
+      for (let gy = y0; gy < tgh; gy++) {
+        const fy = (gy - y0) / (tgh - y0);
+        const fall = fy * fy * (3 - 2 * fy);
+        for (let gx = 0; gx < tgw; gx++) {
+          const n =
+            0.65 * vnoise((gx + shiftX) * 0.028, (gy + shiftY) * 0.06) +
+            0.35 * vnoise((gx - shiftX * 0.6) * 0.07, (gy + shiftY) * 0.13);
+          const ridge = n - (1 - fall) * 0.55;
+          if (ridge <= 0.18) continue;
+          const level = Math.min(1, (ridge - 0.18) * 1.5);
+          if (level <= BAYER[(gx & 3) + ((gy & 3) << 2)] / 16) continue;
+          const ch = (gx * 7 + gy * 13) % 3;
+          const lift = 30 + level * 34;
+          const o = (gy * 2 * W2 + gx * 2) * 4;
+          data[o] = ch === 0 ? lift + 18 : 22;
+          data[o + 1] = ch === 1 ? lift : 20;
+          data[o + 2] = ch === 2 ? lift + 10 : 24;
+          data[o + 3] = 255;
+        }
+      }
+      tctx.putImageData(timg, 0, 0);
+    }
+
+    // ---- Loop ------------------------------------------------------------
+    let visible = false;
+    let raf = 0;
+    let lastDraw = 0;
+    let clock = 0;
+    let lastNow = 0;
+
+    function frame(now: number) {
+      raf = 0;
+      if (!visible || document.hidden || isMotionPaused()) return;
+      const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      clock += dt;
+      camYaw += (pointerNX * 0.55 - camYaw) * 0.05;
+      camPitch += (pointerNY * 0.3 - camPitch) * 0.05;
+      if (now - lastDraw > 33) {
+        lastDraw = now;
+        drawObject(clock);
+        drawTerrain(clock);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() {
+      if (raf || !visible || document.hidden) return;
+      if (isMotionPaused()) {
+        drawObject(clock);
+        drawTerrain(clock);
+        return;
+      }
+      lastNow = 0;
+      raf = requestAnimationFrame(frame);
+    }
+
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
+    window.addEventListener('pointermove', (e: PointerEvent) => {
+      pointerNX = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+      pointerNY = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+    }, { passive: true });
+
+    const io = new IntersectionObserver((entries) => {
+      visible = entries.some((en) => en.isIntersecting);
+      if (visible) start();
+      else stop();
+    });
+    io.observe(section);
+
+    function resize() {
+      sizeObject();
+      sizeTerrain();
+      drawObject(clock);
+      drawTerrain(clock);
+    }
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('fx:change', () => (isMotionPaused() ? stop() : start()));
+    motionMql.addEventListener?.('change', () => (isMotionPaused() ? stop() : start()));
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    resize();
+
+    // ---- Keep the name block above the fixed bottom bar ------------------
+    const bar = document.querySelector<HTMLElement>('.bar');
+    if (bar) {
+      const syncBar = () => section!.style.setProperty('--bar-h', `${Math.round(bar.offsetHeight)}px`);
+      syncBar();
+      if ('ResizeObserver' in window) new ResizeObserver(syncBar).observe(bar);
+      else window.addEventListener('resize', syncBar, { passive: true });
+    }
+
+    // ---- Name block fades as the story takes over ------------------------
+    function onScroll() {
+      if (!hero) return;
+      const p = Math.max(0, Math.min(1, -section!.getBoundingClientRect().top / (window.innerHeight * 0.45)));
+      hero.style.opacity = (1 - p).toFixed(3);
+      hero.style.visibility = p >= 1 ? 'hidden' : '';
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // ---- Story lines blur in as they enter -------------------------------
+    const lines = Array.from(section.querySelectorAll<HTMLElement>('.about__line'));
+    if (isMotionPaused() || !('IntersectionObserver' in window)) {
+      lines.forEach((l) => l.classList.add('is-in'));
+    } else {
+      const lio = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('is-in');
+              lio.unobserve(en.target);
+            }
+          });
+        },
+        { rootMargin: '0px 0px -12% 0px' }
+      );
+      lines.forEach((l) => lio.observe(l));
+    }
+  })();
 </script>
