@@ -6,6 +6,8 @@
    Skipped when ?skip or prefers-reduced-motion. */
 import { PROJECTS } from '../data/projects';
 import { YEAR } from '../data/site';
+
+const domain = Astro.site?.host.toUpperCase();
 ---
 
 <div class="loader" data-loader role="region" aria-label="Introduction loader">
@@ -28,7 +30,7 @@ import { YEAR } from '../data/site';
     <p class="anim-line" style="--i:7">SUPABASE &amp; OFFLINE-FIRST</p>
     <p class="anim-line" style="--i:8">MOBILE AI</p>
     <p class="anim-line" style="--i:9">KOTLIN &amp; RUST</p>
-    <p class="anim-line" style="--i:10">AFFANSHZ.MY.ID</p>
+    <p class="anim-line" style="--i:10">{domain}</p>
         <p class="anim-line" style="--i:12">UDINUS INFORMATICS '24</p>
   </div>
 
