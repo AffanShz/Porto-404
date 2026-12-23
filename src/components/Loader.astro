@@ -1,46 +1,61 @@
 ---
-/* Loader.astro — Tactical 5-Phase Preloader (removed when ?skip / reduced-motion). */
+/* Loader.astro - Intro splash, laid out after unbelievablycrap.com's loader
+   (antislop-pixel capture): logo top-left, a 200px column with the role list,
+   a second column behind a white bar, lines blurring in one by one, then a
+   full red flood that dissolves into the page through dithered noise.
+   Skipped when ?skip or prefers-reduced-motion. */
+import { PROJECTS } from '../data/projects';
+import { YEAR } from '../data/site';
 ---
 
-<div class="loader" data-loader aria-hidden="true">
-  <div class="loader__logo"></div>
+<div class="loader" data-loader role="region" aria-label="Introduction loader">
+  <div class="loader__logo" aria-hidden="true"></div>
 
-  <p class="loader__block loader__dead1 anim-line" style="--i:1">SYSTEM INITIALIZATION</p>
-  <span class="loader__block loader__rule anim-line" style="--i:2; --exit-delay:.05s"></span>
+  <div class="loader__block loader__col1">
+    <p class="anim-line" style="--i:1">PORTFOLIO {YEAR}</p>
+  </div>
 
-  <div class="loader__block loader__lines" style="--exit-delay:.05s">
-    <p class="anim-line" style="--i:3">// OPERATIVE: AFFANSHZ</p>
-    <p class="anim-line" style="--i:4">// CLEARANCE: LEVEL 04</p>
-    <p class="anim-line" style="--i:5">***</p>
+  <div class="loader__block loader__col2" style="--exit-delay:.05s">
+    <span class="loader__bar anim-line" style="--i:2" aria-hidden="true"></span>
+    <p class="anim-line" style="--i:2">// AFFAN SHAHZADA</p>
+    <p class="anim-line" style="--i:3">// SEMARANG, ID</p>
+    <p class="anim-line" style="--i:4">***</p>
   </div>
 
   <div class="loader__block loader__roles" style="--exit-delay:.12s">
-    <p class="anim-line" style="--i:6">MOBILE SOFTWARE ENGINEER</p>
-    <p class="anim-line" style="--i:7">FLUTTER / BLOC ARCHITECTURE</p>
-    <p class="anim-line" style="--i:8">CLOUD SYNC &amp; OFFLINE-FIRST</p>
-    <p class="anim-line" style="--i:9">ON-DEVICE AI SYSTEMS</p>
-    <p class="anim-line" style="--i:10">TACTICAL UI CRAFT</p>
+    <p class="anim-line" style="--i:5">MOBILE SOFTWARE ENGINEER</p>
+    <p class="anim-line" style="--i:6">FLUTTER &amp; BLOC</p>
+    <p class="anim-line" style="--i:7">SUPABASE &amp; OFFLINE-FIRST</p>
+    <p class="anim-line" style="--i:8">MOBILE AI</p>
+    <p class="anim-line" style="--i:9">KOTLIN &amp; RUST</p>
+    <p class="anim-line" style="--i:10">AFFANSHZ.MY.ID</p>
+        <p class="anim-line" style="--i:12">UDINUS INFORMATICS '24</p>
   </div>
 
   <div class="loader__block loader__status" style="--exit-delay:.18s">
-    <p class="anim-line" style="--i:11">***</p>
-    <p class="anim-line" style="--i:12">CALIBRATING INTERACTION MATRIX</p>
-    <p class="anim-line" style="--i:13">2026 // WIB SECURE</p>
+    <p class="anim-line" style="--i:13">***</p>
+    <p class="anim-line" style="--i:14">{PROJECTS.length} SELECTED PROJECTS</p>
+    <p class="anim-line" style="--i:15">{YEAR} // GMT+7</p>
   </div>
 
-  <p class="loader__block loader__pct anim-line" style="--i:14; --exit-delay:.22s" data-loader-pct>0</p>
-  <p class="loader__block loader__enjoy anim-line" style="--i:15; --exit-delay:.26s">DO NOT DISCONNECT</p>
+  <p class="loader__block loader__pct anim-line" style="--i:16; --exit-delay:.22s" data-loader-pct>0</p>
+  <p class="loader__block loader__enjoy anim-line" style="--i:17; --exit-delay:.26s">LOADING</p>
 
-  <div class="loader__line" data-loader-line></div>
+  <button type="button" class="loader__skip" data-loader-skip>SKIP</button>
+
+  <div class="loader__line" data-loader-line aria-hidden="true"></div>
+  <canvas class="loader__dissolve" data-loader-dissolve aria-hidden="true"></canvas>
 </div>
 
 <script>
-  // Progressive Asset-Decode Mathematical Preloader
   (function () {
     const root = document.documentElement;
     const el = document.querySelector<HTMLElement>('[data-loader]');
+    const motionMql = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const skipParam = /[?&]skip(&|=|$)/.test(location.search);
 
-    if (!root.classList.contains('is-loading')) {
+    if (motionMql?.matches || skipParam || !root.classList.contains('is-loading')) {
+      root.classList.remove('is-loading');
       el?.remove();
       return;
     }
@@ -49,55 +64,161 @@
       return;
     }
 
-    const MIN_MS = 1800;
-    const MAX_MS = 2400;
-    const EXIT_AT = 1100;
+    const MIN_MS = 1450;
+    const MAX_MS = 2100;
+    const EXIT_AT = 1150;
+    const FLOOD_MS = 300;
+    const DISSOLVE_MS = 650;
 
     const pctEl = el.querySelector<HTMLElement>('[data-loader-pct]');
     const lineEl = el.querySelector<HTMLElement>('[data-loader-line]');
+    const skipBtn = el.querySelector<HTMLButtonElement>('[data-loader-skip]');
+    const dissolve = el.querySelector<HTMLCanvasElement>('[data-loader-dissolve]');
 
-    let done = 0;
-
-    // Track fonts and any preloaded images
+    let fontsReady = 0;
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => done++).catch(() => done++);
+      document.fonts.ready.then(() => (fontsReady = 1)).catch(() => (fontsReady = 1));
     } else {
-      done++;
+      fontsReady = 1;
     }
 
     const start = performance.now();
-    let raf = 0, exiting = false, flooding = false;
+    let raf = 0;
+    let exiting = false;
+    let flooding = false;
+    let cleaned = false;
+
+    // Uncover the page; the INDEX stage starts animating on this event.
+    function reveal() {
+      if (!root.classList.contains('is-loading')) return;
+      root.classList.remove('is-loading');
+      root.classList.add('is-after-splash');
+      document.dispatchEvent(new CustomEvent('loader:reveal'));
+    }
+
+    // Loading line: a full-size red plate scaled down to a 3px progress bar.
+    const lineH = 3 / Math.max(1, window.innerHeight);
+    function setLine(x: number, y = lineH) {
+      if (lineEl) lineEl.style.transform = `scale(${x}, ${y})`;
+    }
+
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      cancelAnimationFrame(raf);
+      reveal();
+      el?.remove();
+    }
+
+    skipBtn?.addEventListener('click', cleanup);
+    motionMql?.addEventListener?.('change', (e: MediaQueryListEvent) => {
+      if (e.matches) cleanup();
+    });
+
+    // ---- Dissolve: red flood eaten from the bottom by dithered noise -------
+    // Each 4px cell gets a noise value biased by height; the reveal front
+    // sweeps upward and cells under it turn transparent, so the page shows
+    // through in ragged black islands like burnt film.
+    function lattice(x: number, y: number) {
+      let h = (Math.imul(x, 1619) + Math.imul(y, 31337) + 1013) | 0;
+      h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+      h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+      h ^= h >>> 15;
+      return (h >>> 0) / 4294967296;
+    }
+    function vnoise(x: number, y: number) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf);
+      const w = yf * yf * (3 - 2 * yf);
+      const a = lattice(xi, yi);
+      const b = lattice(xi + 1, yi);
+      const c = lattice(xi, yi + 1);
+      const d = lattice(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+    }
+
+    function runDissolve() {
+      const ctx = dissolve?.getContext('2d');
+      if (!dissolve || !ctx) {
+        cleanup();
+        return;
+      }
+      const CELL = 4;
+      const gw = Math.ceil(window.innerWidth / CELL);
+      const gh = Math.ceil(window.innerHeight / CELL);
+      dissolve.width = gw;
+      dissolve.height = gh;
+      const img = ctx.createImageData(gw, gh);
+      const data = img.data;
+
+      // Precompute the field once; only the threshold moves per frame.
+      const field = new Float32Array(gw * gh);
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const n =
+            0.6 * vnoise(x * 0.045, y * 0.045) +
+            0.3 * vnoise(x * 0.11 + 17, y * 0.11 - 9) +
+            0.1 * vnoise(x * 0.3, y * 0.3);
+          field[y * gw + x] = (1 - y / gh) * 0.62 + n * 0.38;
+        }
+      }
+
+      const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      const t0 = performance.now();
+      el!.classList.add('is-dissolving');
+      reveal();
+
+      function frame(now: number) {
+        if (cleaned) return;
+        const k = Math.min(1, (now - t0) / DISSOLVE_MS);
+        const front = -0.08 + k * 1.16;
+        for (let i = 0, o = 0; i < field.length; i++, o += 4) {
+          const v = field[i] - front;
+          if (v < 0) {
+            data[o + 3] = 0;
+            continue;
+          }
+          // Dithered fringe just ahead of the front: darker, broken red.
+          const x = i % gw;
+          const y = (i / gw) | 0;
+          const edge = v < 0.06 && v / 0.06 < BAYER[(x & 3) + ((y & 3) << 2)] / 16;
+          data[o] = edge ? 20 : 232;
+          data[o + 1] = edge ? 4 : 39;
+          data[o + 2] = edge ? 3 : 28;
+          data[o + 3] = 255;
+        }
+        ctx!.putImageData(img, 0, 0);
+        if (k < 1) raf = requestAnimationFrame(frame);
+        else cleanup();
+      }
+      raf = requestAnimationFrame(frame);
+    }
 
     function step(now: number) {
+      if (cleaned || !el) return;
       const elapsed = now - start;
-      const pTime = elapsed / MIN_MS;
-      const pReal = done / 1;
-      const pFloor = elapsed / MAX_MS;
-      const p = Math.min(pTime, Math.max(pReal, pFloor));
+      const p = Math.min(elapsed / MIN_MS, Math.max(fontsReady, elapsed / MAX_MS));
       const pct = Math.min(100, Math.floor(p * 100));
 
       if (pctEl) pctEl.textContent = String(pct);
-      if (lineEl) lineEl.style.width = pct + '%';
+      setLine(pct / 100);
 
       if (elapsed >= EXIT_AT && !exiting) {
         exiting = true;
         el.classList.add('is-exiting');
       }
 
-      if (p >= 1.0 && !flooding) {
+      if (p >= 1 && !flooding) {
         flooding = true;
-        cancelAnimationFrame(raf);
         if (pctEl) pctEl.textContent = '100';
-        if (lineEl) lineEl.style.width = '100%';
-
+        setLine(1);
+        void el.offsetHeight;
         el.classList.add('is-flooding');
-
-        setTimeout(() => {
-          root.classList.remove('is-loading');
-          el.style.opacity = '0';
-          el.style.transition = 'opacity 0.4s ease';
-          setTimeout(() => el.remove(), 400);
-        }, 650);
+        setLine(1, 1);
+        window.setTimeout(runDissolve, FLOOD_MS);
         return;
       }
 

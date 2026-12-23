@@ -1,20 +1,12 @@
 /* ==========================================================================
-   base.css — Fonts, design tokens, resets and Barba container isolation.
-   AffanShz Creative Portfolio / Dark Brutalist Tactical System.
+   base.css - Fonts, measured design tokens, resets & global utilities.
+   AffanShz Creative Portfolio / Tactical CRT Surveillance System.
    ========================================================================== */
 
 @font-face {
   font-family: 'PP Supply Sans';
   src: url('/fonts/PPSupplySans-Regular.woff') format('woff');
   font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PP Supply Sans';
-  src: url('/fonts/PPSupplySans-Ultralight.woff') format('woff');
-  font-weight: 200;
   font-style: normal;
   font-display: swap;
 }
@@ -31,26 +23,32 @@
   --font-main: 'PP Supply Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'PP Supply Mono', ui-monospace, 'SF Mono', monospace;
 
-  /* Tactical Color Palette */
+  /* Measured Reference Grounds & Surfaces (design.md) */
   --c-black: #000000;
   --c-ground: #050505;
-  --c-white: #ffffff;
-  --c-fog: #afafaf;
-  --c-slate: #6e6e6e;
-  --c-label: #888888;
-  --c-fade: #c3c3c3;
+  --c-surface: #121212;
+  --c-plate: #1b1b1b;
+  --ui-bar: #393939;
 
+  /* WCAG AA Uplifted Ink Palette (>= 4.5:1 on dark grounds & #393939) */
+  --c-white: #ffffff;
+  --ui-grey: #d4d4d4;
+  --c-muted: #a6a6a6;
+  --c-fog: #b8b8b8;
+
+  /* Reference Accents & Ticks */
   --ui-red: #e8271c;
   --ui-red-dim: rgba(232, 39, 28, 0.25);
-  --ui-bar: #121212;
-  --ui-grey: #c8c8c8;
-  --ui-dim: rgba(200, 200, 200, 0.45);
+  --ui-signal: #ff0000;
+  --ui-slash: #daecf1;
+  --ui-tick: #d9d9d9;
 
-  --hud-size: 10px;
-  --ui-10: 10px;
+  --hud-size: 11px;
+  --ui-10: 11px;
+  --ui-12: 12px;
   --ui-14: 14px;
   --tracking: -0.04em;
-  --tracking-tight: -0.4px;
+  --tracking-tight: -0.03em;
 }
 
 *, *::before, *::after {
@@ -76,9 +74,10 @@ body {
   background: var(--c-black);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
-  overflow-y: auto;
-  user-select: none;
+}
+
+main {
+  overflow-x: clip;
 }
 
 img {
@@ -91,6 +90,21 @@ button {
   color: inherit;
 }
 
+/* Interactive cursor baseline (R-39) */
+a[href],
+button:not(:disabled),
+summary,
+select,
+label[for],
+[role="button"],
+[role="tab"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 ::selection {
   background: var(--ui-red);
   color: #ffffff;
@@ -101,39 +115,64 @@ button {
   color: #ffffff;
 }
 
-/* ---------------- Single-Page Section Chrome ------------------------------
-   Every sector is a full-viewport scroll stage.
-   -------------------------------------------------------------------------- */
-main > section {
-  position: relative;
-  width: 100%;
-  height: 100svh;
-  overflow: hidden;
+/* Skip Navigation Link (R-32) */
+.skip-link {
+  position: fixed;
+  left: -9999px;
+  top: 8px;
+  z-index: 1200;
+  padding: 10px 14px;
+  background: var(--c-black);
+  color: var(--c-white);
+  border: 2px solid var(--ui-red);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  text-decoration: none;
 }
 
-/* Sector transition buffer — breathing room between sectors */
+.skip-link:focus-visible {
+  left: 12px;
+  outline: 2px solid var(--c-white);
+  outline-offset: 2px;
+}
+
+/* Global FX Pause State (R-39) */
+html.fx-paused .grain[data-grain-animate="true"],
+html.fx-paused .hud__mapbox::before,
+html.fx-paused .hud__tick,
+html.fx-paused .wgrid__bg,
+html.fx-paused .wgrid__bg::before,
+html.fx-paused .wgrid__bg::after,
+html.fx-paused .err__bg,
+html.fx-paused .err__bg::before,
+html.fx-paused .err__bg::after {
+  animation: none !important;
+}
+
+/* Sector transition buffer - breathing room between INDEX and WORK */
 .sector-gap {
   position: relative;
-  height: 45svh;
+  height: clamp(96px, 16svh, 160px);
   background: var(--c-black);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   overflow: hidden;
 }
 
 .sector-gap__rule {
   width: 1px;
-  height: 56px;
-  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.25), transparent);
+  height: 44px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.35), transparent);
 }
 
 .sector-gap__label {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: var(--tracking-tight);
   text-transform: uppercase;
-  color: var(--ui-dim, rgba(200, 200, 200, 0.45));
+  color: var(--c-muted);
 }

@@ -25,6 +25,7 @@ desktop.ini
 .idea/
 
 # Local debug
+.antislop-pixel/
 .chrome-debug/
 .claude/
 _scan/

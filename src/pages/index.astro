@@ -1,26 +1,30 @@
 ---
-/* index.astro — Single-page Tactical Dossier: three stacked sectors
-   (INDEX → WORK → ERROR) in one continuous scroll. */
+/* index.astro - Single-page Tactical Dossier: four stacked sectors
+   (INDEX -> WORK -> DOSSIER -> ERROR) in one continuous scroll. */
 import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import SectorGap from '../components/SectorGap.astro';
 import WorkGrid from '../components/WorkGrid.astro';
+import Dossier from '../components/Dossier.astro';
 import ErrRoom from '../components/ErrRoom.astro';
 ---
 
 <Layout
-  title="AffanShz — Mobile Software Engineer / Flutter • BLoC • AI"
-  description="Affan Shahzada — Mobile Software Engineer. Flutter, BLoC Architecture, Cloud Sync & On-Device AI."
+  title="AffanShz | Mobile Software Engineer (Flutter, BLoC, Supabase, Mobile AI)"
+  description="Affan Shahzada, mobile software engineer in Semarang. Flutter, BLoC, Supabase, and mobile AI."
 >
-  <!-- ══════════ SECTOR 01 // INDEX — Hero & Case-File Narrative ══════════ -->
+  <!-- SECTOR 01 // INDEX: Hero & Case-File Narrative -->
   <Hero />
 
   <!-- Sector transition buffer: breathing room between INDEX and WORK -->
   <SectorGap />
 
-  <!-- ══════════ SECTOR 02 // WORK — Infinite Draggable Project Matrix ════ -->
+  <!-- SECTOR 02 // WORK: Selected Project Archive -->
   <WorkGrid />
 
-  <!-- ══════════ SECTOR 03 // ERROR — Damaged Sector Terminal (Finale) ════ -->
+  <!-- SECTOR 03 // DOSSIER: CV data sheet -->
+  <Dossier />
+
+  <!-- SECTOR 04 // ERROR: Damaged Sector Terminal & Direct Uplink -->
   <ErrRoom />
 </Layout>

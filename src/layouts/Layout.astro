@@ -1,7 +1,7 @@
 ---
 /* ==========================================================================
-   Layout.astro — Document shell: head, global chrome, document-wide scripts.
-   AffanShz Creative Portfolio / Dark Brutalist Tactical System.
+   Layout.astro - Document shell: head, global chrome, document-wide scripts.
+   AffanShz Creative Portfolio / Tactical CRT Surveillance System.
    ========================================================================== */
 import '../styles/base.css';
 import '../styles/ui.css';
@@ -9,19 +9,36 @@ import '../styles/hud.css';
 import '../styles/about.css';
 import '../styles/loader.css';
 import '../styles/work-grid.css';
+import '../styles/dossier.css';
 import '../styles/err.css';
 import '../styles/crt.css';
-import '../styles/gate.css';
 
-import Gate from '../components/Gate.astro';
 import Loader from '../components/Loader.astro';
 import Bar from '../components/Bar.astro';
+import { CONTACT } from '../data/dossier';
 
 interface Props {
   title: string;
   description: string;
+  noindex?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+// Tells search engines whose site this is; index only.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Affan Shahzada',
+  alternateName: 'AffanShz',
+  url: Astro.site?.href,
+  jobTitle: 'Mobile Software Engineer',
+  description,
+  address: { '@type': 'PostalAddress', addressLocality: 'Semarang', addressCountry: 'ID' },
+  affiliation: { '@type': 'CollegeOrUniversity', name: 'Dian Nuswantoro University' },
+  knowsAbout: ['Flutter', 'Dart', 'BLoC', 'Supabase', 'Mobile AI', 'Kotlin', 'Rust'],
+  sameAs: CONTACT.filter((c) => c.external).map((c) => c.href)
+};
+const ogImage = Astro.site ? new URL('/og.png', Astro.site).href : '/og.png';
 ---
 
 <!DOCTYPE html>
@@ -31,90 +48,104 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="color-scheme" content="dark" />
 
-    <link rel="preload" href="/fonts/PPSupplySans-Regular.woff" as="font" type="font/woff" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
 
-    <!-- Inline Gate & Loader Sentinel: Settled before first paint to prevent layout flash -->
+    {!noindex && canonical && <link rel="canonical" href={canonical} />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Affan Shahzada" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Affan Shahzada, mobile software engineer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {!noindex && <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />}
+
+    <link rel="preload" href="/fonts/PPSupplySans-Regular.woff" as="font" type="font/woff" crossorigin />
+    <link rel="preload" href="/fonts/PPSupplyMono-Regular.woff" as="font" type="font/woff" crossorigin />
+
+    <!-- Inline Loader & FX Sentinel: Settled before first paint to prevent flash -->
     <script is:inline>
       (function () {
-        var gated = !/[?&]mobile(&|=|$)/.test(location.search) &&
-                    window.matchMedia &&
-                    window.matchMedia('(max-width: 720px)').matches;
-        if (gated) document.documentElement.className += ' is-gated';
-
         var reduced = window.matchMedia &&
                       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!gated && !reduced && !/[?&]skip(&|=|$)/.test(location.search)) {
-          document.documentElement.className += ' is-loading';
+        var skipParam = /[?&]skip(&|=|$)/.test(location.search);
+        var fxPaused = false;
+        try {
+          fxPaused = sessionStorage.getItem('porto404_fx_paused') === '1';
+        } catch (e) {}
+
+        if (fxPaused) {
+          document.documentElement.classList.add('fx-paused');
+        }
+        // Splash plays once per browser session; later visits go straight in.
+        var seen = false;
+        try {
+          seen = sessionStorage.getItem('porto404_splash_seen') === '1';
+          sessionStorage.setItem('porto404_splash_seen', '1');
+        } catch (e) {}
+
+        if (!reduced && !skipParam && !seen) {
+          document.documentElement.classList.add('is-loading');
         }
       })();
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <!-- ==================================================================
-         Mobile Gate Blocker (< 720px)
-         ================================================================== -->
-    <Gate />
-
-    <!-- Persistent Hardware-Accelerated Film Grain & CRT Overlay -->
+    <!-- Persistent Film Grain & CRT Overlay (pauseable via FX toggle or reduced-motion) -->
     <div class="grain" data-grain-animate="true" aria-hidden="true"></div>
     <div class="crt" aria-hidden="true"></div>
 
     <Loader />
 
-    <main>
+    <main id="main-content">
       <slot />
     </main>
 
-    <!-- ==================================================================
-         Bottom Navigation Bar (Shared Chrome)
-         ================================================================== -->
+    <!-- Bottom Navigation Bar (Shared Chrome) -->
     <Bar />
 
-    <!-- Document-wide behaviour: gate watcher, scramble CTAs, sector sync -->
+    <!-- Document-wide behaviour: scramble CTAs, FX pause toggle, sector scroll sync -->
     <script>
-      // ---- Gate watcher -------------------------------------------------
-      // Toggles the mobile blocker live; ?mobile overrides the lock.
-      (function () {
-        const mql = window.matchMedia('(max-width: 720px)');
-        const hasOverride = /[?&]mobile(&|=|$)/.test(location.search);
-
-        function check() {
-          if (hasOverride) {
-            document.documentElement.classList.remove('is-gated');
-            return;
-          }
-          document.documentElement.classList.toggle('is-gated', mql.matches);
-        }
-
-        mql.addEventListener?.('change', check);
-        window.addEventListener('resize', check, { passive: true });
-      })();
-
-      // ---- Tactical copy email + hover descramble (runs behind gate too) -
       (function () {
         const CONFIG = {
           glyphs: '▘▙▚▛▜▝▞▟▖▗▄▀█▌▐▓▒░',
           speed: 1.2,
-          holdMs: 2400,
+          holdMs: 2600,
           lockWidth: true,
-          ask: 'CONFIRM TRANSMISSION?',
-          insist: 'ESTABLISHING UPLINK...',
-          give: 'COMMS LOCKED // COPIED'
+          ask: 'CONFIRM COPY?',
+          insist: 'COPYING...',
+          give: 'COPIED: AFFANSHAHZADA86@GMAIL.COM'
         };
 
-        const els = Array.from(document.querySelectorAll('[data-copy-email]'));
-        const echo = Array.from(document.querySelectorAll('[data-scramble]'));
-        if (!els.length && !echo.length) return;
+        const els = Array.from(document.querySelectorAll<HTMLElement>('[data-copy-email]'));
+        const echo = Array.from(document.querySelectorAll<HTMLElement>('[data-scramble]'));
+
+        const motionDisabled = () =>
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+          document.documentElement.classList.contains('fx-paused');
 
         const rnd = () => CONFIG.glyphs[(Math.random() * CONFIG.glyphs.length) | 0];
 
         function scrambler(el: HTMLElement) {
-          let raf = 0, frame = 0, q: any[] = [], busy = false, after: null | (() => void) = null;
+          let raf = 0, t0 = 0, q: any[] = [], busy = false, after: null | (() => void) = null;
 
           function step() {
+            // 60 steps per second on every display, whatever its refresh rate.
+            const frame = Math.floor((performance.now() - t0) / (1000 / 60));
             let out = '', done = 0;
             for (let i = 0; i < q.length; i++) {
               const c = q[i];
@@ -135,13 +166,20 @@ const { title, description } = Astro.props;
               if (fn) fn();
               return;
             }
-            frame++;
             raf = requestAnimationFrame(step);
           }
 
           return {
             get busy() { return busy; },
             to(next: string, done?: () => void) {
+              if (motionDisabled()) {
+                cancelAnimationFrame(raf);
+                busy = false;
+                after = null;
+                el.textContent = next;
+                if (done) done();
+                return;
+              }
               const prev = el.textContent || '';
               const len = Math.max(prev.length, next.length);
               const s = Math.max(0.2, CONFIG.speed);
@@ -157,15 +195,10 @@ const { title, description } = Astro.props;
                 });
               }
               cancelAnimationFrame(raf);
-              frame = 0;
+              t0 = performance.now();
               busy = true;
               after = done || null;
               step();
-            },
-            stop() {
-              cancelAnimationFrame(raf);
-              busy = false;
-              after = null;
             }
           };
         }
@@ -181,9 +214,11 @@ const { title, description } = Astro.props;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.setAttribute('readonly', '');
-            ta.style.cssText = 'position:fixed;top:-1000px;opacity:0;';
+            ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
             document.body.appendChild(ta);
+            ta.focus({ preventScroll: true });
             ta.select();
+            ta.setSelectionRange(0, text.length);
             let ok = false;
             try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
             ta.remove();
@@ -191,16 +226,15 @@ const { title, description } = Astro.props;
           }
         }
 
-        // Multi-phase Tactical Copy Button
         els.forEach(btn => {
-          const email = (btn as HTMLElement).dataset.copyEmail || '';
-          const label = btn.querySelector<HTMLElement>('[data-label]') || (btn as HTMLElement);
+          const email = btn.dataset.copyEmail || '';
+          const label = btn.querySelector<HTMLElement>('[data-label]') || btn;
           const homeText = label.textContent!.trim();
           const sc = scrambler(label);
           let stage = 0, resetTimer = 0;
 
           function lock() {
-            if (!CONFIG.lockWidth) return;
+            if (!CONFIG.lockWidth || window.innerWidth <= 768) return;
             const probe = document.createElement('span');
             const cs = getComputedStyle(label);
             probe.style.cssText =
@@ -215,6 +249,7 @@ const { title, description } = Astro.props;
             probe.remove();
             label.style.display = 'inline-block';
             label.style.minWidth = Math.ceil(maxW + 4) + 'px';
+            label.style.maxWidth = '100%';
           }
 
           if (document.fonts && document.fonts.ready) {
@@ -223,68 +258,99 @@ const { title, description } = Astro.props;
             lock();
           }
 
+          btn.setAttribute('aria-live', 'polite');
+
           function reset() {
             clearTimeout(resetTimer);
             stage = 0;
-            btn.classList.remove('is-copied');
+            btn.classList.remove('is-copied', 'is-copy-failed');
+            btn.removeAttribute('aria-label');
             sc.to(homeText);
           }
 
-          btn.addEventListener('click', async (e: Event) => {
+          btn.addEventListener('click', (e: Event) => {
             e.preventDefault();
             clearTimeout(resetTimer);
 
             if (stage === 0) {
               stage = 1;
               sc.to(CONFIG.ask);
-              resetTimer = setTimeout(reset, 3000);
+              resetTimer = window.setTimeout(reset, 3000);
             } else if (stage === 1) {
               stage = 2;
+              const copyPromise = copyText(email);
               sc.to(CONFIG.insist, async () => {
-                await copyText(email);
-                btn.classList.add('is-copied');
-                sc.to(CONFIG.give);
-                resetTimer = setTimeout(reset, CONFIG.holdMs);
+                const ok = await copyPromise;
+                if (ok) {
+                  btn.classList.remove('is-copy-failed');
+                  btn.classList.add('is-copied');
+                  btn.setAttribute('aria-label', `Email copied: ${email}`);
+                  sc.to(CONFIG.give);
+                } else {
+                  btn.classList.remove('is-copied');
+                  btn.classList.add('is-copy-failed');
+                  btn.setAttribute('aria-label', `Copy failed. Email: ${email}`);
+                  sc.to(email.toUpperCase());
+                }
+                resetTimer = window.setTimeout(reset, CONFIG.holdMs);
               });
             }
           });
 
           btn.addEventListener('mouseleave', () => {
-            if (stage === 1) resetTimer = setTimeout(reset, 1500);
+            if (stage === 1) resetTimer = window.setTimeout(reset, 1500);
           });
         });
 
-        // Standard hover descramble for navigation elements
         echo.forEach(el => {
-          const label = el.querySelector<HTMLElement>('[data-label]') || (el as HTMLElement);
+          const label = el.querySelector<HTMLElement>('[data-label]') || el;
           const homeText = label.textContent!.trim();
           const sc = scrambler(label);
 
           el.addEventListener('mouseenter', () => {
-            if (sc.busy) return;
+            if (sc.busy || motionDisabled()) return;
             sc.to(homeText);
           });
         });
       })();
 
-      // ---- Sector scroll sync (skipped behind the mobile gate) -----------
+      // ---- FX Motion Pause Control (R-39) --------------------------------
       (function () {
-        if (document.documentElement.classList.contains('is-gated')) return;
+        const btn = document.querySelector<HTMLButtonElement>('[data-fx-toggle]');
+        if (!btn) return;
+        const label = btn.querySelector<HTMLElement>('[data-fx-label]') || btn;
 
+        function syncUi() {
+          const paused = document.documentElement.classList.contains('fx-paused');
+          btn!.setAttribute('aria-pressed', paused ? 'true' : 'false');
+          label.textContent = paused ? 'FX: PAUSED' : 'FX: ON';
+        }
+
+        btn.addEventListener('click', () => {
+          const paused = document.documentElement.classList.toggle('fx-paused');
+          try {
+            sessionStorage.setItem('porto404_fx_paused', paused ? '1' : '0');
+          } catch (e) {}
+          syncUi();
+          window.dispatchEvent(new CustomEvent('fx:change', { detail: { paused } }));
+        });
+
+        syncUi();
+      })();
+
+      // ---- Sector scroll sync --------------------------------------------
+      (function () {
         const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'));
         if (!sections.length) return;
 
         const links = Array.from(document.querySelectorAll<HTMLElement>('.bar__btn[data-nav]'));
         const hud = document.querySelector<HTMLElement>('.hud');
-
-        // data-section → nav anchor id
-        const NAV: Record<string, string> = { mask: 'sec-index', design: 'sec-work', err: 'sec-err' };
+        const NAV: Record<string, string> = { mask: 'sec-index', design: 'sec-work', dossier: 'sec-dossier', err: 'sec-err' };
 
         function sync() {
           const vh = window.innerHeight;
           const y = window.scrollY || document.documentElement.scrollTop;
 
-          // Active sector = last one whose top passed the viewport midline
           let active = sections[0].dataset.section!;
           for (let i = 0; i < sections.length; i++) {
             if (sections[i].getBoundingClientRect().top <= vh * 0.5) {
@@ -294,12 +360,14 @@ const { title, description } = Astro.props;
 
           const target = NAV[active];
           for (let i = 0; i < links.length; i++) {
-            links[i].classList.toggle('is-current', links[i].dataset.nav === target);
+            const isCurrent = links[i].dataset.nav === target;
+            links[i].classList.toggle('is-current', isCurrent);
+            if (isCurrent) links[i].setAttribute('aria-current', 'location');
+            else links[i].removeAttribute('aria-current');
           }
 
-          // HUD belongs to the INDEX sector — fade it out on the way down
           if (hud) {
-            const fade = Math.max(0, Math.min(1, 1 - y / (vh * 0.7)));
+            const fade = Math.max(0, Math.min(1, 1 - y / (vh * 0.75)));
             hud.style.opacity = fade.toFixed(3);
           }
         }
