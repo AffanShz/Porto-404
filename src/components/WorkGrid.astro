@@ -27,11 +27,11 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     <div class="wgrid__header-inner">
       <p class="wgrid__eyebrow">
         <span class="wgrid__eyebrow-mark" aria-hidden="true">//</span>
-        <span>SECTOR 02 // SELECTED WORK // DRAG OR SCROLL FIELD</span>
+        <span>SECTOR 02 // SELECTED WORK // DRAG TO BROWSE</span>
       </p>
       <div class="wgrid__header-row">
         <h2 class="wgrid__heading" id="work-grid-heading">Project Archive</h2>
-        <p class="wgrid__count">{projectCount} INDEXED ENTRIES</p>
+        <p class="wgrid__count">{projectCount} PROJECTS</p>
       </div>
     </div>
   </header>
@@ -186,7 +186,8 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       viewW = Math.max(1, rect.width);
       viewH = Math.max(1, rect.height);
 
-      cols = Math.max(4, Math.ceil((viewW + pitchX * 2) / pitchX));
+      // Two rows always hold every project, so a horizontal swipe reaches them all.
+      cols = Math.max(4, Math.ceil(baseCount / 2), Math.ceil((viewW + pitchX * 2) / pitchX));
       rows = Math.max(4, Math.ceil((viewH + pitchY * 2) / pitchY));
       totalW = cols * pitchX;
       totalH = rows * pitchY;
@@ -371,6 +372,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     let energy = 0;
     let blobRaf = 0;
     let blobTime = 0;
+    let blobLast = 0;
     let gridW = 0;
     let gridH = 0;
     let blobImg: ImageData | null = null;
@@ -464,19 +466,24 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       bctx.putImageData(blobImg, 0, 0);
     }
 
-    function blobTick() {
+    function blobTick(now: number) {
       blobRaf = 0;
       if (!isVisible || document.hidden || isMotionPaused()) return;
-      blobTime += 0.016;
+      // Steps are tuned at 60 fps and scaled by real time on faster displays.
+      const dt = blobLast ? Math.min(0.05, (now - blobLast) / 1000) : 1 / 60;
+      blobLast = now;
+      const steps = dt * 60;
+      blobTime += dt;
       for (let k = 0; k < TRAIL; k++) {
         const lead = k === 0 ? { x: pointerX, y: pointerY } : trail[k - 1];
-        const a = k === 0 ? 0.22 : 0.2;
+        const a = 1 - Math.pow(1 - (k === 0 ? 0.22 : 0.2), steps);
         trail[k].x += (lead.x - trail[k].x) * a;
         trail[k].y += (lead.y - trail[k].y) * a;
       }
-      energy *= 0.988;
+      energy *= Math.pow(0.988, steps);
       drawBlobs();
       if (energy > 0.01) blobRaf = requestAnimationFrame(blobTick);
+      else blobLast = 0;
     }
 
     function wakeBlobs(x: number, y: number, speed: number) {
@@ -492,6 +499,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       energy = 0;
       if (blobRaf) cancelAnimationFrame(blobRaf);
       blobRaf = 0;
+      blobLast = 0;
       drawBlobs();
     }
 
@@ -553,7 +561,11 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       lastY = e.clientY;
 
       if (!dragging) {
-        if (Math.hypot(e.clientX - startX, e.clientY - startY) <= DRAG_THRESHOLD_PX) return;
+        const totalDx = e.clientX - startX;
+        const totalDy = e.clientY - startY;
+        if (Math.hypot(totalDx, totalDy) <= DRAG_THRESHOLD_PX) return;
+        // A vertical touch swipe belongs to the page scroll (touch-action: pan-y).
+        if (e.pointerType === 'touch' && Math.abs(totalDy) > Math.abs(totalDx)) return;
         dragging = true;
         suppressClick = true;
         field.classList.add('is-dragging');
@@ -633,22 +645,56 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       if (from && from !== to) clearFocus();
     });
 
+    // Pan just enough to bring a plate into the clear area between header and bar.
+    function panToItem(item: HTMLElement) {
+      const i = items.indexOf(item as HTMLLIElement);
+      if (i < 0) return;
+      const wx = mod((i % cols) * pitchX + targetX + pitchX, totalW) - pitchX;
+      const wy = mod(Math.floor(i / cols) * pitchY + targetY + pitchY, totalH) - pitchY;
+      const plateH = item.querySelector<HTMLElement>('.wplate')?.offsetHeight || 0;
+      const barH = document.querySelector<HTMLElement>('.bar')?.offsetHeight || 0;
+      const top = (header?.offsetHeight || 0) + 8;
+      const bottom = Math.max(top, viewH - barH - plateH - 24);
+
+      if (wx < 0 || wx + cellW > viewW) targetX += (viewW - cellW) / 2 - wx;
+      if (wy < top) targetY += top - wy;
+      else if (wy > bottom) targetY += bottom - wy;
+
+      // The browser starts a smooth scroll toward the plate's old position a frame
+      // or two after this event; hold the section in place until that is cancelled.
+      let frames = 6;
+      const hold = () => {
+        root!.scrollIntoView({ block: 'start', behavior: 'instant' });
+        if (--frames > 0) requestAnimationFrame(hold);
+      };
+      hold();
+      startLoop();
+    }
+
     // Keyboard focus on a plate focuses it immediately.
     list.addEventListener('focusin', (e: FocusEvent) => {
       const item = (e.target as HTMLElement).closest<HTMLElement>('.wgrid__item');
-      if (item && (e.target as HTMLElement).matches(':focus-visible')) setFocus(item);
+      if (item && (e.target as HTMLElement).matches(':focus-visible')) {
+        setFocus(item);
+        panToItem(item);
+      }
     });
     list.addEventListener('focusout', () => setFocus(null));
 
     // ---- Wheel Pan (ctrlKey reserved for zoom) -----------------------------
+    // Vertical wheel scrolls the page until the visitor engages the field by
+    // pressing on it; horizontal wheel / shift+wheel always pans. Engagement
+    // ends when the pointer leaves the section, so the page never traps.
     const lbox = root.querySelector<HTMLElement>('[data-lbox]');
+    let wheelEngaged = false;
+    field.addEventListener('pointerdown', () => { wheelEngaged = true; });
+    root.addEventListener('pointerleave', () => { wheelEngaged = false; });
 
     root.addEventListener(
       'wheel',
       (e: WheelEvent) => {
         if (lbox && !lbox.hidden) return;
         if (e.ctrlKey) return;
-        e.preventDefault();
         const mult = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
         let dx = e.deltaX * mult;
         let dy = e.deltaY * mult;
@@ -656,6 +702,10 @@ const ITEMS = PROJECTS.map((prj, i) => ({
           dx = dy;
           dy = 0;
         }
+        const horizontal = Math.abs(dx) > Math.abs(dy);
+        if (!horizontal && !wheelEngaged) return;
+        if (!wheelEngaged) dy = 0;
+        e.preventDefault();
         targetX -= dx * WHEEL_SPEED;
         targetY -= dy * WHEEL_SPEED;
         clearFocus();
@@ -737,7 +787,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       if (!lbox || lbox.hidden) return;
       lbox.hidden = true;
       document.body.style.overflow = '';
-      lastTrigger?.focus();
+      lastTrigger?.focus({ preventScroll: true });
       lastTrigger = null;
     }
 

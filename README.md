@@ -2,7 +2,7 @@
 
 Personal portfolio website of **Affan Shahzada** featuring a retro-futuristic HUD / CRT terminal aesthetic, migrated from a static HTML site to [Astro](https://astro.build).
 
-- **Target Domain:** [affanshz.dev](https://affanshz.dev)
+- **Target Domain:** [affanshz.my.id](https://affanshz.my.id)
 - **Framework:** Astro 5 (Static Output)
 
 ---
@@ -14,11 +14,11 @@ Personal portfolio website of **Affan Shahzada** featuring a retro-futuristic HU
 │   ├── assets/             # Project covers, icons, and CRT noise textures
 │   └── fonts/              # Self-hosted web fonts (PP Supply Mono & Sans)
 ├── src/
-│   ├── components/         # Astro UI components (Hero, WorkGrid, ErrRoom, Bar, Gate)
-│   ├── data/               # Project data and structured content (projects.ts)
+│   ├── components/         # Astro UI components (Hero, WorkGrid, Dossier, ErrRoom, Bar, Loader)
+│   ├── data/               # Project data and structured content (projects.ts, dossier.ts)
 │   ├── layouts/            # Base HTML shells and shared layouts (Layout.astro)
-│   ├── pages/              # Route entry points (index.astro)
-│   └── styles/             # Modular CSS stylesheets (HUD, CRT, UI, Loader)
+│   ├── pages/              # Route entry points (index.astro, 404.astro)
+│   └── styles/             # Modular CSS stylesheets (HUD, CRT, UI, Loader, Dossier)
 ├── astro.config.mjs        # Astro configuration (output: 'static')
 ├── package.json            # Project dependencies and build scripts
 └── tsconfig.json           # TypeScript configuration
@@ -69,7 +69,7 @@ With `output: 'static'` configured in `astro.config.mjs`, the site compiles to z
 1. Navigate to **Settings > Pages** in your GitHub repository.
 2. Under **Build and deployment > Source**, choose **GitHub Actions**.
 3. Use the Astro starter deployment workflow (or set up an action running `npm run build` with artifact deployment from `dist`).
-4. To link the custom domain, enter `affanshz.dev` under **Custom domain** (or add a `public/CNAME` file containing `affanshz.dev`).
+4. To link the custom domain, enter `affanshz.my.id` under **Custom domain** (or add a `public/CNAME` file containing `affanshz.my.id`).
 
 ### Cloudflare Pages
 
@@ -78,4 +78,4 @@ With `output: 'static'` configured in `astro.config.mjs`, the site compiles to z
    - **Framework preset**: `Astro`
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
-3. After deployment, navigate to **Custom domains** and add `affanshz.dev`.
+3. After deployment, navigate to **Custom domains** and add `affanshz.my.id`.

@@ -180,19 +180,17 @@
 @media (max-width: 768px) {
   .bar {
     flex-wrap: wrap;
-    gap: 6px 10px;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 4px 10px;
+    padding: 4px 10px calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   .bar__left {
-    gap: 8px;
+    gap: 4px;
   }
 
+  /* Lets FX sit beside the nav; the clock and email share the second row. */
   .bar__right {
-    flex: 1 1 auto;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: contents;
   }
 
   .bar__btn,
@@ -202,28 +200,58 @@
     padding: 8px 10px;
   }
 
+  .bar__btn {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .bar__btn .bar__mark {
+    display: none;
+  }
+
+  .bar__fx {
+    margin-left: auto;
+  }
+
   .bar__mail {
-    flex: 1 1 100%;
+    flex: 1 1 200px;
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 560px) {
+  .bar__btn {
+    padding: 8px 6px;
+  }
+
+  .bar__clockZone,
+  .bar__clockMark {
+    display: none;
+  }
+}
+
+/* The copied-email message needs the full row on the narrowest phones. */
+@media (max-width: 374px) {
+  .bar__clock {
+    display: none;
   }
 }
 
 /* ---------------- Stepped Film Grain Overlay ------------------------------ */
 .grain {
   position: fixed;
-  inset: 0;
+  /* Oversized so the stepped shift never exposes an edge. */
+  inset: -1em;
   z-index: 999;
   pointer-events: none;
   --grain-size: 5em;
   --grain-opacity: 0.08;
-  --grain-contrast: 220%;
-  --grain-brightness: 90%;
   --grain-speed: 0.85s;
 
-  background: url('/assets/grain/noise.png') 50% 50% / var(--grain-size) repeat;
+  background: url('/assets/grain/grain.png') 50% 50% / var(--grain-size) repeat;
   opacity: var(--grain-opacity);
-  filter: contrast(var(--grain-contrast)) brightness(var(--grain-brightness));
   mix-blend-mode: screen;
+  will-change: transform;
 }
 
 .grain[data-grain-animate="true"] {
@@ -231,11 +259,11 @@
 }
 
 @keyframes grainStep {
-  0%   { background-position: 0em 0em; }
-  20%  { background-position: -0.5em 0.3em; }
-  40%  { background-position: 0.4em -0.2em; }
-  60%  { background-position: -0.3em -0.4em; }
-  80%  { background-position: 0.2em 0.5em; }
+  0%   { transform: translate3d(0em, 0em, 0); }
+  20%  { transform: translate3d(-0.5em, 0.3em, 0); }
+  40%  { transform: translate3d(0.4em, -0.2em, 0); }
+  60%  { transform: translate3d(-0.3em, -0.4em, 0); }
+  80%  { transform: translate3d(0.2em, 0.5em, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

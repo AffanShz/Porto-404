@@ -9,7 +9,9 @@
   position: relative;
   width: 100%;
   background: var(--c-black, #000000);
-  --axis-gap: clamp(150px, 16vw, 250px);
+  /* Phone renders ~0.35 x viewport height wide (capped by the 44vw canvas);
+     the axis gap clears it with ~32px either side. */
+  --axis-gap: calc(min(36svh, 40vw) + 64px);
 }
 
 /* ---------------- Sticky Stage -------------------------------------------- */
@@ -71,6 +73,17 @@
 }
 
 /* ---------------- Name Block (bottom centre of the stage) ----------------- */
+.about__hero {
+  --line-blur: 11px;
+  --line-ms: 850ms;
+  --line-step: 110ms;
+}
+
+/* Hold the entry until the splash has dissolved past the name. */
+html.is-after-splash .about__hero {
+  --group-delay: 320ms;
+}
+
 .about__hero {
   position: absolute;
   left: 50%;
@@ -187,11 +200,12 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: clamp(28px, 7svh, 64px);
 }
 
 /* Lines hug the centre axis: left lines end before it, right lines start after. */
 .about__line {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr var(--axis-gap) 1fr;
   font-family: var(--font-mono);
@@ -212,7 +226,8 @@
 
 .about__line p {
   margin: 0;
-  max-width: 44ch;
+  will-change: transform;
+  max-width: 56ch;
 }
 
 .about__line[data-side='l'] p {

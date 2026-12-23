@@ -9,11 +9,13 @@ import '../styles/hud.css';
 import '../styles/about.css';
 import '../styles/loader.css';
 import '../styles/work-grid.css';
+import '../styles/dossier.css';
 import '../styles/err.css';
 import '../styles/crt.css';
 
 import Loader from '../components/Loader.astro';
 import Bar from '../components/Bar.astro';
+import { CONTACT } from '../data/dossier';
 
 interface Props {
   title: string;
@@ -21,6 +23,22 @@ interface Props {
   noindex?: boolean;
 }
 const { title, description, noindex = false } = Astro.props;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+// Tells search engines whose site this is; index only.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Affan Shahzada',
+  alternateName: 'AffanShz',
+  url: Astro.site?.href,
+  jobTitle: 'Mobile Software Engineer',
+  description,
+  address: { '@type': 'PostalAddress', addressLocality: 'Semarang', addressCountry: 'ID' },
+  affiliation: { '@type': 'CollegeOrUniversity', name: 'Dian Nuswantoro University' },
+  knowsAbout: ['Flutter', 'Dart', 'BLoC', 'Supabase', 'Mobile AI', 'Kotlin', 'Rust'],
+  sameAs: CONTACT.filter((c) => c.external).map((c) => c.href)
+};
+const ogImage = Astro.site ? new URL('/og.png', Astro.site).href : '/og.png';
 ---
 
 <!DOCTYPE html>
@@ -36,10 +54,23 @@ const { title, description, noindex = false } = Astro.props;
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
 
+    {!noindex && canonical && <link rel="canonical" href={canonical} />}
+
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Affan Shahzada" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta name="twitter:card" content="summary" />
+    {!noindex && canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Affan Shahzada, mobile software engineer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {!noindex && <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />}
 
     <link rel="preload" href="/fonts/PPSupplySans-Regular.woff" as="font" type="font/woff" crossorigin />
     <link rel="preload" href="/fonts/PPSupplyMono-Regular.woff" as="font" type="font/woff" crossorigin />
@@ -58,7 +89,14 @@ const { title, description, noindex = false } = Astro.props;
         if (fxPaused) {
           document.documentElement.classList.add('fx-paused');
         }
-        if (!reduced && !skipParam) {
+        // Splash plays once per browser session; later visits go straight in.
+        var seen = false;
+        try {
+          seen = sessionStorage.getItem('porto404_splash_seen') === '1';
+          sessionStorage.setItem('porto404_splash_seen', '1');
+        } catch (e) {}
+
+        if (!reduced && !skipParam && !seen) {
           document.documentElement.classList.add('is-loading');
         }
       })();
@@ -90,7 +128,7 @@ const { title, description, noindex = false } = Astro.props;
           lockWidth: true,
           ask: 'CONFIRM COPY?',
           insist: 'COPYING...',
-          give: 'COPIED: AFFANSHAHZADA@GMAIL.COM'
+          give: 'COPIED: AFFANSHAHZADA86@GMAIL.COM'
         };
 
         const els = Array.from(document.querySelectorAll<HTMLElement>('[data-copy-email]'));
@@ -103,9 +141,11 @@ const { title, description, noindex = false } = Astro.props;
         const rnd = () => CONFIG.glyphs[(Math.random() * CONFIG.glyphs.length) | 0];
 
         function scrambler(el: HTMLElement) {
-          let raf = 0, frame = 0, q: any[] = [], busy = false, after: null | (() => void) = null;
+          let raf = 0, t0 = 0, q: any[] = [], busy = false, after: null | (() => void) = null;
 
           function step() {
+            // 60 steps per second on every display, whatever its refresh rate.
+            const frame = Math.floor((performance.now() - t0) / (1000 / 60));
             let out = '', done = 0;
             for (let i = 0; i < q.length; i++) {
               const c = q[i];
@@ -126,7 +166,6 @@ const { title, description, noindex = false } = Astro.props;
               if (fn) fn();
               return;
             }
-            frame++;
             raf = requestAnimationFrame(step);
           }
 
@@ -156,7 +195,7 @@ const { title, description, noindex = false } = Astro.props;
                 });
               }
               cancelAnimationFrame(raf);
-              frame = 0;
+              t0 = performance.now();
               busy = true;
               after = done || null;
               step();
@@ -306,7 +345,7 @@ const { title, description, noindex = false } = Astro.props;
 
         const links = Array.from(document.querySelectorAll<HTMLElement>('.bar__btn[data-nav]'));
         const hud = document.querySelector<HTMLElement>('.hud');
-        const NAV: Record<string, string> = { mask: 'sec-index', design: 'sec-work', err: 'sec-err' };
+        const NAV: Record<string, string> = { mask: 'sec-index', design: 'sec-work', dossier: 'sec-dossier', err: 'sec-err' };
 
         function sync() {
           const vh = window.innerHeight;

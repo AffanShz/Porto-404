@@ -11,6 +11,8 @@
   height: 100svh;
   min-height: 640px;
   overflow: hidden;
+  /* clip, not hidden: focusing an off-screen plate must not scroll the section. */
+  overflow: clip;
   background: #000000;
   --cell-w: 500px;
   --plate-h: 327px;
@@ -118,7 +120,8 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  touch-action: none;
+  /* Vertical swipes scroll the page; horizontal swipes pan the field. */
+  touch-action: pan-y;
   overscroll-behavior: none;
   cursor: grab;
   user-select: none;

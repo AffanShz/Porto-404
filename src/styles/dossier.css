@@ -1,0 +1,363 @@
+/* ==========================================================================
+   dossier.css - SECTOR 03 // DOSSIER: CV data sheet.
+   Same language as the HUD spec panel: dim mono keys, bright values,
+   1px hairlines. Rows blur in and their mono cells type themselves in.
+   ========================================================================== */
+
+.dos {
+  position: relative;
+  background: var(--c-black);
+  padding: clamp(72px, 12svh, 140px) clamp(16px, 4vw, 40px)
+    calc(var(--bar-h, 36px) + clamp(72px, 12svh, 140px));
+  color: var(--c-white);
+}
+
+.dos__inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(40px, 6svh, 64px);
+}
+
+/* ---------------- Header (mirrors the WORK header) ------------------------ */
+.dos__header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dos__eyebrow {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--tracking-tight);
+  text-transform: uppercase;
+  color: var(--c-fog);
+}
+
+.dos__mark {
+  color: var(--ui-red);
+}
+
+.dos__header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.dos__heading {
+  margin: 0;
+  font-family: var(--font-main);
+  font-size: clamp(1.75rem, 3.8vw, 2.75rem);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.dos__cv {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  background: var(--ui-red);
+  color: var(--c-white);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: var(--tracking-tight);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.dos__cv:hover {
+  background: var(--c-white);
+  color: var(--c-black);
+}
+
+/* ---------------- Blocks ------------------------------------------------- */
+.dos__split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(40px, 6svh, 64px) clamp(32px, 5vw, 72px);
+}
+
+.dos__label {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: var(--tracking-tight);
+  color: var(--ui-red);
+}
+
+.dos__rows,
+.dos__contact {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dos__row {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 14px 0;
+  font-size: clamp(14px, 1.15vw, 16px);
+  line-height: 1.35;
+}
+
+/* Mono metadata cells */
+.dos__period,
+.dos__org,
+.dos__key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--tracking-tight);
+  text-transform: uppercase;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+
+.dos__role,
+.dos__value {
+  color: #ececec;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Experience / education: period | role | org */
+.dos__row--xp {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+}
+
+.dos__row--xp .dos__org {
+  text-align: right;
+}
+
+/* Stack: key | value */
+.dos__row--spec {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 24px;
+}
+
+/* Certifications: name | issuer year */
+.dos__row--cert {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 24px;
+}
+
+/* Certifications: fixed-height list that scrolls on its own. The wheel
+   chains back to the page at either end, so it never traps the reader. */
+.dos__count {
+  color: var(--c-muted);
+}
+
+.dos__hint {
+  float: right;
+  color: var(--c-muted);
+}
+
+.dos__rows--scroll {
+  max-height: 306px; /* six rows, matches the STACK column */
+  overflow-y: auto;
+  padding-right: 14px; /* keep the year column clear of the scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  --fade-top: 0px;
+  --fade-bottom: 48px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
+.dos__rows--scroll:not(.is-top) {
+  --fade-top: 32px;
+}
+
+.dos__rows--scroll.is-end {
+  --fade-bottom: 0px;
+}
+
+.dos__rows--scroll .dos__row:first-child {
+  border-top: 0;
+}
+
+.dos__rows--scroll:focus-visible {
+  outline: 1px solid var(--ui-red);
+  outline-offset: 4px;
+}
+
+.dos__rows--scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dos__rows--scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* ---------------- Contact ------------------------------------------------ */
+.dos__contact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 0;
+}
+
+.dos__contact .dos__row {
+  padding: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dos__contact .dos__row + .dos__row {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.dos__link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: var(--tracking-tight);
+  color: var(--c-white);
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dos__contact .dos__row:first-child .dos__link {
+  padding-left: 0;
+}
+
+.dos__link:hover,
+.dos__link:focus-visible {
+  background: var(--c-white);
+  color: var(--c-black);
+  padding-left: 16px;
+}
+
+.dos__arrow {
+  color: var(--ui-red);
+}
+
+/* ---------------- Entry motion (only once JS arms it) -------------------- */
+.dos--armed :is(.dos__header, .dos__row, .dos__label) {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+/* Blur only the still text; the mono cells stay sharp so their typing reads. */
+.dos--armed :is(.dos__header, .dos__label, .dos__role, .dos__value) {
+  filter: blur(9px);
+}
+
+.dos--armed .is-in:is(.dos__header, .dos__label),
+.dos--armed .is-in :is(.dos__role, .dos__value) {
+  filter: blur(0);
+  transition: filter 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0ms);
+}
+
+.dos [data-type] {
+  white-space: pre-wrap;
+}
+
+.dos--armed :is(.dos__header, .dos__row, .dos__label).is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s ease var(--d, 0ms),
+    filter 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0ms),
+    transform 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d, 0ms);
+}
+
+html.fx-paused .dos--armed :is(.dos__header, .dos__row, .dos__label, .dos__role, .dos__value) {
+  transition: none;
+}
+
+/* ---------------- Narrow screens ----------------------------------------- */
+@media (max-width: 860px) {
+  .dos__split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  /* period + org share the mono line, role sits under it */
+  .dos__row--xp {
+    grid-template-columns: auto 1fr;
+  }
+
+  .dos__row--xp .dos__period {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dos__row--xp .dos__org {
+    grid-column: 2;
+    grid-row: 1;
+    white-space: normal;
+  }
+
+  .dos__row--xp .dos__role {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .dos__row--spec {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .dos__row--cert {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .dos__row--cert .dos__org {
+    grid-row: 1;
+  }
+
+  .dos__rows--scroll {
+    max-height: 360px;
+  }
+
+  .dos__contact {
+    grid-template-columns: 1fr;
+  }
+
+  .dos__contact .dos__row + .dos__row {
+    border-left: 0;
+  }
+
+  .dos__link,
+  .dos__contact .dos__row:first-child .dos__link {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dos--armed :is(.dos__header, .dos__row, .dos__label) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .dos--armed :is(.dos__header, .dos__label, .dos__role, .dos__value) {
+    filter: none;
+    transition: none;
+  }
+}

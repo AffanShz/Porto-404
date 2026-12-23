@@ -4,41 +4,42 @@
    a second column behind a white bar, lines blurring in one by one, then a
    full red flood that dissolves into the page through dithered noise.
    Skipped when ?skip or prefers-reduced-motion. */
+import { PROJECTS } from '../data/projects';
+import { YEAR } from '../data/site';
 ---
 
 <div class="loader" data-loader role="region" aria-label="Introduction loader">
   <div class="loader__logo" aria-hidden="true"></div>
 
   <div class="loader__block loader__col1">
-    <p class="anim-line" style="--i:1">SYSTEM ONLINE</p>
+    <p class="anim-line" style="--i:1">PORTFOLIO {YEAR}</p>
   </div>
 
   <div class="loader__block loader__col2" style="--exit-delay:.05s">
     <span class="loader__bar anim-line" style="--i:2" aria-hidden="true"></span>
-    <p class="anim-line" style="--i:2">// OPERATIVE: AFFANSHZ</p>
-    <p class="anim-line" style="--i:3">// CLEARANCE: LEVEL 04</p>
+    <p class="anim-line" style="--i:2">// AFFAN SHAHZADA</p>
+    <p class="anim-line" style="--i:3">// SEMARANG, ID</p>
     <p class="anim-line" style="--i:4">***</p>
   </div>
 
   <div class="loader__block loader__roles" style="--exit-delay:.12s">
     <p class="anim-line" style="--i:5">MOBILE SOFTWARE ENGINEER</p>
-    <p class="anim-line" style="--i:6">FLUTTER / BLOC ARCHITECTURE</p>
-    <p class="anim-line" style="--i:7">CLOUD SYNC &amp; OFFLINE-FIRST</p>
-    <p class="anim-line" style="--i:8">ON-DEVICE AI SYSTEMS</p>
-    <p class="anim-line" style="--i:9">RUST / DESKTOP TOOLING</p>
-    <p class="anim-line" style="--i:10">TACTICAL UI CRAFT</p>
-    <p class="anim-line" style="--i:11">SEMARANG, ID</p>
-    <p class="anim-line" style="--i:12">UDINUS INFORMATICS '24</p>
+    <p class="anim-line" style="--i:6">FLUTTER &amp; BLOC</p>
+    <p class="anim-line" style="--i:7">SUPABASE &amp; OFFLINE-FIRST</p>
+    <p class="anim-line" style="--i:8">MOBILE AI</p>
+    <p class="anim-line" style="--i:9">KOTLIN &amp; RUST</p>
+    <p class="anim-line" style="--i:10">AFFANSHZ.MY.ID</p>
+        <p class="anim-line" style="--i:12">UDINUS INFORMATICS '24</p>
   </div>
 
   <div class="loader__block loader__status" style="--exit-delay:.18s">
     <p class="anim-line" style="--i:13">***</p>
-    <p class="anim-line" style="--i:14">CALIBRATING INTERACTION MATRIX</p>
-    <p class="anim-line" style="--i:15">2026 // WIB SECURE</p>
+    <p class="anim-line" style="--i:14">{PROJECTS.length} SELECTED PROJECTS</p>
+    <p class="anim-line" style="--i:15">{YEAR} // GMT+7</p>
   </div>
 
   <p class="loader__block loader__pct anim-line" style="--i:16; --exit-delay:.22s" data-loader-pct>0</p>
-  <p class="loader__block loader__enjoy anim-line" style="--i:17; --exit-delay:.26s">DO NOT DISCONNECT</p>
+  <p class="loader__block loader__enjoy anim-line" style="--i:17; --exit-delay:.26s">LOADING</p>
 
   <button type="button" class="loader__skip" data-loader-skip>SKIP</button>
 
@@ -63,11 +64,11 @@
       return;
     }
 
-    const MIN_MS = 2200;
-    const MAX_MS = 2800;
-    const EXIT_AT = 1750;
-    const FLOOD_MS = 380;
-    const DISSOLVE_MS = 1000;
+    const MIN_MS = 1450;
+    const MAX_MS = 2100;
+    const EXIT_AT = 1150;
+    const FLOOD_MS = 300;
+    const DISSOLVE_MS = 650;
 
     const pctEl = el.querySelector<HTMLElement>('[data-loader-pct]');
     const lineEl = el.querySelector<HTMLElement>('[data-loader-line]');
@@ -87,13 +88,26 @@
     let flooding = false;
     let cleaned = false;
 
+    // Uncover the page; the INDEX stage starts animating on this event.
+    function reveal() {
+      if (!root.classList.contains('is-loading')) return;
+      root.classList.remove('is-loading');
+      root.classList.add('is-after-splash');
+      document.dispatchEvent(new CustomEvent('loader:reveal'));
+    }
+
+    // Loading line: a full-size red plate scaled down to a 3px progress bar.
+    const lineH = 3 / Math.max(1, window.innerHeight);
+    function setLine(x: number, y = lineH) {
+      if (lineEl) lineEl.style.transform = `scale(${x}, ${y})`;
+    }
+
     function cleanup() {
       if (cleaned) return;
       cleaned = true;
       cancelAnimationFrame(raf);
-      root.classList.remove('is-loading');
+      reveal();
       el?.remove();
-      document.dispatchEvent(new CustomEvent('loader:done'));
     }
 
     skipBtn?.addEventListener('click', cleanup);
@@ -155,7 +169,7 @@
       const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
       const t0 = performance.now();
       el!.classList.add('is-dissolving');
-      root.classList.remove('is-loading');
+      reveal();
 
       function frame(now: number) {
         if (cleaned) return;
@@ -190,7 +204,7 @@
       const pct = Math.min(100, Math.floor(p * 100));
 
       if (pctEl) pctEl.textContent = String(pct);
-      if (lineEl) lineEl.style.width = pct + '%';
+      setLine(pct / 100);
 
       if (elapsed >= EXIT_AT && !exiting) {
         exiting = true;
@@ -200,9 +214,10 @@
       if (p >= 1 && !flooding) {
         flooding = true;
         if (pctEl) pctEl.textContent = '100';
-        if (lineEl) lineEl.style.width = '100%';
+        setLine(1);
         void el.offsetHeight;
         el.classList.add('is-flooding');
+        setLine(1, 1);
         window.setTimeout(runDissolve, FLOOD_MS);
         return;
       }

@@ -1,0 +1,267 @@
+---
+/* Dossier.astro - SECTOR 03 // DOSSIER: the CV as a data sheet.
+   Index tells the story; this sector holds the scannable facts. Rows are
+   laid out like the HUD spec panel (dim mono key, bright value, hairline
+   rules) and type themselves in with a block-glyph scramble on entry. */
+import {
+  CV_URL,
+  EXPERIENCE,
+  EDUCATION,
+  STACK,
+  CERTIFICATIONS,
+  CONTACT
+} from '../data/dossier';
+---
+
+<section class="dos" id="sec-dossier" data-section="dossier" aria-labelledby="dossier-heading">
+  <div class="dos__inner">
+    <header class="dos__header">
+      <p class="dos__eyebrow">
+        <span class="dos__mark" aria-hidden="true">//</span>
+        <span>SECTOR 03 // DOSSIER</span>
+      </p>
+      <div class="dos__header-row">
+        <h2 class="dos__heading" id="dossier-heading">Curriculum Vitae</h2>
+        {CV_URL && (
+          <a class="dos__cv" href={CV_URL} download data-scramble>
+            <span data-label>Download CV</span>
+          </a>
+        )}
+      </div>
+    </header>
+
+    <div class="dos__block dos__block--wide">
+      <h3 class="dos__label">EXPERIENCE</h3>
+      <ul class="dos__rows" role="list">
+        {EXPERIENCE.map((r) => (
+          <li class="dos__row dos__row--xp">
+            <span class="dos__period" data-type>{r.period}</span>
+            <span class="dos__role">{r.role}</span>
+            <span class="dos__org" data-type>{r.org}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="dos__block dos__block--wide">
+      <h3 class="dos__label">EDUCATION</h3>
+      <ul class="dos__rows" role="list">
+        {EDUCATION.map((r) => (
+          <li class="dos__row dos__row--xp">
+            <span class="dos__period" data-type>{r.period}</span>
+            <span class="dos__role">{r.role}</span>
+            <span class="dos__org" data-type>{r.org}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="dos__split">
+      <div class="dos__block">
+        <h3 class="dos__label">STACK</h3>
+        <ul class="dos__rows" role="list">
+          {STACK.map((r) => (
+            <li class="dos__row dos__row--spec">
+              <span class="dos__key" data-type>{r.key}</span>
+              <span class="dos__value">{r.value}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="dos__block">
+        <h3 class="dos__label" id="dos-certs">
+          CERTIFICATIONS <span class="dos__count">({CERTIFICATIONS.length})</span>
+          <span class="dos__hint" aria-hidden="true">SCROLL</span>
+        </h3>
+        <ul
+          class="dos__rows dos__rows--scroll"
+          role="list"
+          tabindex="0"
+          aria-labelledby="dos-certs"
+          data-dos-scroll
+        >
+          {CERTIFICATIONS.map((r) => (
+            <li class="dos__row dos__row--cert">
+              <span class="dos__value">{r.name}</span>
+              <span class="dos__org" data-type>{r.issuer} {r.year}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="dos__block dos__block--wide">
+      <h3 class="dos__label">CONTACT</h3>
+      <ul class="dos__contact" role="list">
+        {CONTACT.map((c) => (
+          <li class="dos__row">
+            <a
+              class="dos__link"
+              href={c.href}
+              data-scramble
+              {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <span data-label>{c.label}</span>
+              <span class="dos__arrow" aria-hidden="true">&#8599;</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const root = document.querySelector<HTMLElement>('.dos');
+    if (!root) return;
+
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('.dos__header, .dos__row, .dos__label'));
+    const GLYPHS = '▘▙▚▛▜▝▞▟▖▗▄▀█▌▐▓▒░';
+    const still = () =>
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.classList.contains('fx-paused');
+
+    // Mono cells resolve left to right from block glyphs. Width never changes
+    // because the font is monospaced and the glyph count equals the text length.
+    const original = new WeakMap<HTMLElement, string>();
+    const running = new WeakMap<HTMLElement, number>();
+    // Timed by the clock, not by frames, so it reads the same at 60 and 165 Hz.
+    const TYPE_STEP_MS = 30;
+    function type(el: HTMLElement) {
+      // A replay can interrupt a run, so never read the text back mid-scramble.
+      const text = original.get(el) ?? (el.textContent || '');
+      original.set(el, text);
+      const run = (running.get(el) || 0) + 1;
+      running.set(el, run);
+      const total = 14 + text.length;
+      const t0 = performance.now();
+      let frame = -1;
+      el.setAttribute('aria-label', text);
+      function step() {
+        if (running.get(el) !== run) return;
+        const next = Math.floor((performance.now() - t0) / TYPE_STEP_MS);
+        if (next === frame) {
+          requestAnimationFrame(step);
+          return;
+        }
+        frame = next;
+        let out = '';
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          if (c === ' ' || frame > i + 8) out += c;
+          else if (frame > i) out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
+          else out += ' ';
+        }
+        el.textContent = out;
+        if (frame < total) requestAnimationFrame(step);
+        else {
+          el.textContent = text;
+          el.removeAttribute('aria-label');
+        }
+      }
+      step();
+    }
+
+    function reveal(row: HTMLElement, delay: number) {
+      row.style.setProperty('--d', `${delay}ms`);
+      row.classList.add('is-in');
+      if (still()) return;
+      const cells = row.matches('[data-type]')
+        ? [row]
+        : Array.from(row.querySelectorAll<HTMLElement>('[data-type]'));
+      window.setTimeout(() => cells.forEach(type), delay);
+    }
+
+    // Scrollable cert list: fade edges only where more rows are hidden.
+    root.querySelectorAll<HTMLElement>('[data-dos-scroll]').forEach((list) => {
+      const sync = () => {
+        const max = list.scrollHeight - list.clientHeight;
+        list.classList.toggle('is-top', list.scrollTop <= 2);
+        list.classList.toggle('is-end', list.scrollTop >= max - 2);
+      };
+      list.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync, { passive: true });
+      sync();
+    });
+
+    if (still() || !('IntersectionObserver' in window)) {
+      rows.forEach((r) => r.classList.add('is-in'));
+      return;
+    }
+
+    root.classList.add('dos--armed');
+
+    // The entry starts once the section has reached the middle of the screen and
+    // the page has slowed down, so it never plays out before the visitor arrives.
+    const SETTLED_PX_PER_MS = 0.5;
+    const MAX_WAIT_MS = 500;
+    const pending = new Set<HTMLElement>();
+    let arrived = false;
+    let raf = 0;
+    let waitFrom = 0;
+    let nextAt = 0;
+    let lastY = 0;
+    let lastT = 0;
+
+    function queueFlush() {
+      if (!arrived || !pending.size || raf) return;
+      waitFrom = performance.now();
+      lastT = 0;
+      raf = requestAnimationFrame(flush);
+    }
+
+    function flush(now: number) {
+      raf = 0;
+      if (!pending.size) return;
+      const speed = lastT ? Math.abs(window.scrollY - lastY) / Math.max(1, now - lastT) : Infinity;
+      lastY = window.scrollY;
+      lastT = now;
+      if (speed > SETTLED_PX_PER_MS && now - waitFrom < MAX_WAIT_MS && !still()) {
+        raf = requestAnimationFrame(flush);
+        return;
+      }
+      // One queue across batches, so a late row never overtakes the ones above it.
+      nextAt = Math.max(nextAt, now);
+      rows.forEach((r) => {
+        if (!pending.has(r)) return;
+        reveal(r, still() ? 0 : Math.round(nextAt - now));
+        nextAt += 70;
+      });
+      pending.clear();
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          io.unobserve(e.target);
+          pending.add(e.target as HTMLElement);
+        });
+        queueFlush();
+      },
+      { rootMargin: '0px 0px -12% 0px' }
+    );
+
+    // Zero-height band across the middle of the viewport.
+    new IntersectionObserver((entries) => {
+      if (!entries[entries.length - 1].isIntersecting) return;
+      arrived = true;
+      queueFlush();
+    }, { rootMargin: '-50% 0px -50% 0px' }).observe(root);
+
+    // Leaving the section re-arms it, so the entry plays on every visit.
+    new IntersectionObserver((entries) => {
+      if (entries[entries.length - 1].isIntersecting) return;
+      arrived = false;
+      nextAt = 0;
+      pending.clear();
+      rows.forEach((r) => {
+        r.classList.remove('is-in');
+        io.unobserve(r);
+        io.observe(r);
+      });
+    }, { rootMargin: '-2px 0px' }).observe(root); // touching the edge counts as gone
+  })();
+</script>
