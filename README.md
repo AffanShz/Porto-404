@@ -2,7 +2,7 @@
 
 Personal portfolio website of **Affan Shahzada** featuring a retro-futuristic HUD / CRT terminal aesthetic, migrated from a static HTML site to [Astro](https://astro.build).
 
-- **Target Domain:** [affanshz.my.id](https://affanshz.my.id)
+- **Target Domain:** [affanshz.cv](https://affanshz.cv)
 - **Framework:** Astro 5 (Static Output)
 
 ---
@@ -69,7 +69,7 @@ With `output: 'static'` configured in `astro.config.mjs`, the site compiles to z
 1. Navigate to **Settings > Pages** in your GitHub repository.
 2. Under **Build and deployment > Source**, choose **GitHub Actions**.
 3. Use the Astro starter deployment workflow (or set up an action running `npm run build` with artifact deployment from `dist`).
-4. To link the custom domain, enter `affanshz.my.id` under **Custom domain** (or add a `public/CNAME` file containing `affanshz.my.id`).
+4. To link the custom domain, enter `affanshz.cv` under **Custom domain** (or add a `public/CNAME` file containing `affanshz.cv`).
 
 ### Cloudflare Pages
 
@@ -78,4 +78,4 @@ With `output: 'static'` configured in `astro.config.mjs`, the site compiles to z
    - **Framework preset**: `Astro`
    - **Build command**: `npm run build`
    - **Build output directory**: `dist`
-3. After deployment, navigate to **Custom domains** and add `affanshz.my.id`.
+3. After deployment, navigate to **Custom domains** and add `affanshz.cv`.

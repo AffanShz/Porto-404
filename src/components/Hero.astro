@@ -6,6 +6,8 @@
    centre axis and the HUD rails at the edges. The centrepiece is original:
    a ray-marched smartphone rendered as ordered-dither RGB dots. */
 import { YEAR } from '../data/site';
+
+const domain = Astro.site?.host.toUpperCase();
 ---
 
 <section class="about" id="sec-index" data-section="mask" aria-labelledby="hero-title">
@@ -126,7 +128,7 @@ import { YEAR } from '../data/site';
         </div>
         <div class="hud__pair">
           <span class="hud__sep">// DOMAIN</span>
-          <span>AFFANSHZ.MY.ID</span>
+          <span>{domain}</span>
         </div>
       </div>
     </div>
