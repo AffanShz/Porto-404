@@ -58,13 +58,15 @@ const stripCopies = Array.from({ length: 8 });
 </section>
 
 <script>
+  import { linkProgram } from '../scripts/glProgram';
+
   // Lens pass: barrel distortion, radial smear toward the rim, per-channel
   // split, dithered ink speckle, 3px scanlines, crushed vignette, live grain.
   // Values were tuned against a measured capture of the reference 404:
   // centre red ~#d32319, corners ~#1c0503, ~3px scanline period.
   type Lens = { draw: (src: HTMLCanvasElement, timeSec: number, pad: number) => void };
 
-  function createLens(target: HTMLCanvasElement): Lens | null {
+  async function createLens(target: HTMLCanvasElement): Promise<Lens | null> {
     const gl = target.getContext('webgl', {
       alpha: false,
       antialias: false,
@@ -158,35 +160,15 @@ const stripCopies = Array.from({ length: 8 });
         gl_FragColor = vec4(clamp(outc, 0.0, 1.0), 1.0);
       }`;
 
-    const compile = (type: number, src: string) => {
-      const sh = gl.createShader(type);
-      if (!sh) return null;
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        gl.deleteShader(sh);
-        return null;
-      }
-      return sh;
-    };
-
-    const vs = compile(gl.VERTEX_SHADER, vsSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-    if (!vs || !fs) return null;
-    const prog = gl.createProgram();
+    const prog = await linkProgram(gl, vsSrc, fsSrc);
     if (!prog) return null;
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
     gl.useProgram(prog);
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const aPos = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -230,16 +212,16 @@ const stripCopies = Array.from({ length: 8 });
     // The visible canvas then presents it through a WebGL lens pass, or a
     // plain 2D copy when WebGL is unavailable.
     const scene = document.createElement('canvas');
-    const ctx = scene.getContext('2d');
-    if (!ctx) return;
     const SCENE_PAD = 1.4;
     let padX = 0;
     let padY = 0;
 
-    const lens = createLens(canvas);
-    const flat = lens ? null : canvas.getContext('2d');
-    if (!lens && !flat) return;
-    room.classList.add(lens ? 'err--lens' : 'err--flat');
+    // Set by boot() as the room comes near, so opening the page costs nothing here.
+    let lens: Lens | null = null;
+    let flat: CanvasRenderingContext2D | null = null;
+    let ctx: CanvasRenderingContext2D | null = null;
+    let tileCtx: CanvasRenderingContext2D | null = null;
+    let ready = false;
 
     const TILE_W = 462;
     const TILE_H = 1050;
@@ -252,7 +234,6 @@ const stripCopies = Array.from({ length: 8 });
     const CAM_LERP = 0.06;
 
     const tileCanvas = document.createElement('canvas');
-    const tileCtx = tileCanvas.getContext('2d');
     let tileScale = 0;
 
     let dpr = 1;
@@ -271,8 +252,8 @@ const stripCopies = Array.from({ length: 8 });
     let glitchUntil = 0;
     let glitchSeed = 0;
 
-    function paintTile(scale: number) {
-      if (!tileCtx || scale === tileScale) return;
+    function paintTile(tileCtx: CanvasRenderingContext2D, scale: number) {
+      if (scale === tileScale) return;
       tileScale = scale;
 
       tileCanvas.width = TILE_W * scale;
@@ -418,7 +399,7 @@ const stripCopies = Array.from({ length: 8 });
     }
 
     function drawFrame(timeSec: number, allowDynamic: boolean) {
-      if (!ctx) return;
+      if (!ctx || !ready) return;
       // Scene space = view space shifted by the lens padding (1 scene px per CSS px).
       ctx.setTransform(1, 0, 0, 1, padX, padY);
       ctx.fillStyle = '#e8271c';
@@ -478,6 +459,7 @@ const stripCopies = Array.from({ length: 8 });
     }
 
     function resize() {
+      if (!ready) return;
       const rect = room!.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       viewW = Math.max(1, Math.round(rect.width));
@@ -488,7 +470,7 @@ const stripCopies = Array.from({ length: 8 });
       scene.height = Math.round(viewH * SCENE_PAD);
       padX = (scene.width - viewW) / 2;
       padY = (scene.height - viewH) / 2;
-      paintTile(1);
+      paintTile(tileCtx!, 1);
       drawFrame(driftTime, !isMotionPaused());
     }
 
@@ -515,7 +497,7 @@ const stripCopies = Array.from({ length: 8 });
     }
 
     function startLoop() {
-      if (rafId || isMotionPaused() || !isVisible || document.hidden) return;
+      if (!ready || rafId || isMotionPaused() || !isVisible || document.hidden) return;
       lastTs = 0;
       rafId = requestAnimationFrame(tick);
     }
@@ -578,6 +560,26 @@ const stripCopies = Array.from({ length: 8 });
       else if (isVisible && !isMotionPaused()) startLoop();
     });
 
-    resize();
+    async function boot() {
+      lens = await createLens(canvas!);
+      flat = lens ? null : canvas!.getContext('2d');
+      ctx = scene.getContext('2d');
+      tileCtx = tileCanvas.getContext('2d');
+      if (!ctx || !tileCtx || (!lens && !flat)) return;
+      room!.classList.add(lens ? 'err--lens' : 'err--flat');
+      ready = true;
+      resize();
+      startLoop();
+    }
+
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        boot();
+      },
+      { rootMargin: '150% 0px' }
+    );
+    near.observe(room);
   })();
 </script>
