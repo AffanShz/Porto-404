@@ -72,8 +72,7 @@ const ogImage = Astro.site ? new URL('/og.png', Astro.site).href : '/og.png';
 
     {!noindex && <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />}
 
-    <link rel="preload" href="/fonts/PPSupplySans-Regular.woff" as="font" type="font/woff" crossorigin />
-    <link rel="preload" href="/fonts/PPSupplyMono-Regular.woff" as="font" type="font/woff" crossorigin />
+    <link rel="preload" href="/fonts/JetBrainsMono-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- Inline Loader & FX Sentinel: Settled before first paint to prevent flash -->
     <script is:inline>

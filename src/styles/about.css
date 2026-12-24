@@ -104,6 +104,7 @@ html.is-after-splash .about__hero {
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--tracking);
+  word-spacing: var(--word-tight);
   font-size: clamp(2.4rem, 5.2vw, 4.75rem);
   line-height: 0.86;
   padding-block: 0.06em;

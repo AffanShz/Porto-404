@@ -3,25 +3,18 @@
    AffanShz Creative Portfolio / Tactical CRT Surveillance System.
    ========================================================================== */
 
+/* One SemiBold file covers every weight the site asks for. */
 @font-face {
-  font-family: 'PP Supply Sans';
-  src: url('/fonts/PPSupplySans-Regular.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PP Supply Mono';
-  src: url('/fonts/PPSupplyMono-Regular.woff') format('woff');
-  font-weight: 400;
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/JetBrainsMono-SemiBold.woff2') format('woff2');
+  font-weight: 400 600;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
-  --font-main: 'PP Supply Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'PP Supply Mono', ui-monospace, 'SF Mono', monospace;
+  --font-main: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
 
   /* Measured Reference Grounds & Surfaces (design.md) */
   --c-black: #000000;
@@ -47,7 +40,10 @@
   --ui-10: 11px;
   --ui-12: 12px;
   --ui-14: 14px;
-  --tracking: -0.04em;
+  /* Headings and CV entries close up the monospace grid; labels keep it. */
+  --tracking: -0.1em;
+  --tracking-entry: -0.08em;
+  --word-tight: -0.2em;
   --tracking-tight: -0.03em;
 }
 

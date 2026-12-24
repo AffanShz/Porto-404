@@ -57,6 +57,7 @@
   font-weight: 400;
   line-height: 0.96;
   letter-spacing: var(--tracking);
+  word-spacing: var(--word-tight);
   text-transform: uppercase;
 }
 
@@ -125,7 +126,7 @@
 .dos__role,
 .dos__value {
   color: #ececec;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: var(--tracking-entry);
 }
 
 /* Experience / education: period | role | org */

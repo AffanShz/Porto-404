@@ -12,7 +12,7 @@ Personal portfolio website of **Affan Shahzada** featuring a retro-futuristic HU
 ```text
 ├── public/                 # Static assets served as-is (images, fonts, textures)
 │   ├── assets/             # Project covers, icons, and CRT noise textures
-│   └── fonts/              # Self-hosted web fonts (PP Supply Mono & Sans)
+│   └── fonts/              # Self-hosted web fonts (JetBrains Mono, OFL)
 ├── src/
 │   ├── components/         # Astro UI components (Hero, WorkGrid, Dossier, ErrRoom, Bar, Loader)
 │   ├── data/               # Project data and structured content (projects.ts, dossier.ts)

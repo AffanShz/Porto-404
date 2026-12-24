@@ -96,48 +96,50 @@
 }
 
 .err__glitch {
-  font-family: var(--font-main);
   font-size: clamp(4rem, 16vw, 14rem);
-  line-height: 0.8;
-  letter-spacing: var(--tracking);
+  padding-block: 0.05em;
   color: var(--ui-red);
   margin: 0 0 4px;
-  text-transform: uppercase;
-  font-weight: 400;
-  text-shadow: 0 0 20px rgba(232, 39, 28, 0.4);
+  filter: drop-shadow(0 0 10px rgba(232, 39, 28, 0.4));
   animation: err-flicker 4s steps(1) infinite;
+}
+
+.err__glitch svg {
+  display: block;
+  height: 0.7em;
+  width: auto;
 }
 
 /* RGB-split glitch keyframes (origin/main 404.html) */
 @keyframes err-flicker {
   0%, 86%, 100% {
     transform: translate3d(0, 0, 0);
-    text-shadow: 0 0 20px rgba(232, 39, 28, 0.4);
+    filter: drop-shadow(0 0 10px rgba(232, 39, 28, 0.4));
     clip-path: inset(0 0 0 0);
   }
   87% {
     transform: translate3d(-5px, 2px, 0);
-    text-shadow: -6px 0 0 rgba(232, 39, 28, 0.85), 5px 0 0 rgba(84, 220, 255, 0.7);
+    filter: drop-shadow(-6px 0 0 rgba(232, 39, 28, 0.85)) drop-shadow(5px 0 0 rgba(84, 220, 255, 0.7));
     clip-path: inset(7% 0 58% 0);
   }
   89% {
     transform: translate3d(6px, -3px, 0);
-    text-shadow: 5px 0 0 rgba(232, 39, 28, 0.85), -5px 0 0 rgba(84, 220, 255, 0.7);
+    filter: drop-shadow(5px 0 0 rgba(232, 39, 28, 0.85)) drop-shadow(-5px 0 0 rgba(84, 220, 255, 0.7));
     clip-path: inset(42% 0 10% 0);
   }
   91% {
     transform: translate3d(-3px, 3px, 0);
-    text-shadow: -4px 0 0 rgba(232, 39, 28, 0.85), 4px 0 0 rgba(84, 220, 255, 0.7);
+    filter: drop-shadow(-4px 0 0 rgba(232, 39, 28, 0.85)) drop-shadow(4px 0 0 rgba(84, 220, 255, 0.7));
     clip-path: inset(64% 0 3% 0);
   }
   93% {
     transform: translate3d(0, 0, 0);
-    text-shadow: 3px 0 0 rgba(232, 39, 28, 0.85), -3px 0 0 rgba(84, 220, 255, 0.7);
+    filter: drop-shadow(3px 0 0 rgba(232, 39, 28, 0.85)) drop-shadow(-3px 0 0 rgba(84, 220, 255, 0.7));
     clip-path: inset(0 0 0 0);
   }
   95% {
     transform: translate3d(4px, 1px, 0);
-    text-shadow: -5px 0 0 rgba(232, 39, 28, 0.85), 4px 0 0 rgba(84, 220, 255, 0.7);
+    filter: drop-shadow(-5px 0 0 rgba(232, 39, 28, 0.85)) drop-shadow(4px 0 0 rgba(84, 220, 255, 0.7));
     clip-path: inset(20% 0 45% 0);
   }
 }

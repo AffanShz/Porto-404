@@ -9,6 +9,7 @@ interface Props {
   standalone?: boolean;
 }
 const { standalone = false } = Astro.props;
+const Heading = standalone ? 'h1' : 'h2';
 const stripCopies = Array.from({ length: 8 });
 ---
 
@@ -20,11 +21,14 @@ const stripCopies = Array.from({ length: 8 });
 
   <div class="err__center">
     <img class="err__logo" src="/assets/logo.svg" alt="" width="56" height="56" />
-    {standalone ? (
-      <h1 class="err__glitch" id="err-heading">404</h1>
-    ) : (
-      <h2 class="err__glitch" id="err-heading">404</h2>
-    )}
+    <Heading class="err__glitch" id="err-heading" aria-label="404">
+      <svg viewBox="0 0 206 100" fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 0v66h51M43 40v60" />
+        <path d="M91 7h24a14 14 0 0 1 14 14v58a14 14 0 0 1-14 14H91a14 14 0 0 1-14-14V21a14 14 0 0 1 14-14Z" />
+        <path d="M81 20l44 60" stroke-width="12" />
+        <path d="M155 0v66h51M191 40v60" />
+      </svg>
+    </Heading>
     {standalone ? (
       <>
         <p class="err__headline">PAGE NOT FOUND</p>
@@ -272,7 +276,7 @@ const stripCopies = Array.from({ length: 8 });
       tileCtx.lineWidth = 1;
       tileCtx.strokeRect(0.5, 0.5, TILE_W - 1, TILE_H - 1);
 
-      tileCtx.font = '7.5px "PP Supply Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      tileCtx.font = '7.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
       tileCtx.textBaseline = 'top';
 
       const putL = (x: number, y: number, text: string, color = blackInk) => {
