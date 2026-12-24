@@ -4,6 +4,10 @@
    Without WebGL2 the factories return null and the stage stays black.
    ========================================================================== */
 
+import { linkProgram } from './glProgram';
+
+export type StageCanvas = HTMLCanvasElement | OffscreenCanvas;
+
 export interface PhoneView {
   yaw: number;
   pitch: number;
@@ -187,23 +191,8 @@ void main() {
     ch == 2 ? lift + 10.0 : 24.0) / 255.0, 1.0);
 }`;
 
-function getGl(canvas: HTMLCanvasElement) {
-  return canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false });
-}
-
-function program(gl: WebGL2RenderingContext, frag: string) {
-  const prog = gl.createProgram();
-  if (!prog) return null;
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]] as const) {
-    const sh = gl.createShader(type);
-    if (!sh) return null;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    gl.attachShader(prog, sh);
-  }
-  gl.bindAttribLocation(prog, 0, 'a_pos');
-  gl.linkProgram(prog);
-  return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
+function getGl(canvas: StageCanvas) {
+  return canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false }) as WebGL2RenderingContext | null;
 }
 
 function bindQuad(gl: WebGL2RenderingContext) {
@@ -213,11 +202,13 @@ function bindQuad(gl: WebGL2RenderingContext) {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 }
 
-export function createPhone(canvas: HTMLCanvasElement): PhoneRenderer | null {
+export async function createPhone(canvas: StageCanvas): Promise<PhoneRenderer | null> {
   const gl = getGl(canvas);
   if (!gl) return null;
-  const scene = program(gl, PHONE_SCENE);
-  const dots = program(gl, PHONE_DOTS);
+  const [scene, dots] = await Promise.all([
+    linkProgram(gl, VERT, PHONE_SCENE),
+    linkProgram(gl, VERT, PHONE_DOTS)
+  ]);
   if (!scene || !dots) return null;
   bindQuad(gl);
 
@@ -278,10 +269,10 @@ export function createPhone(canvas: HTMLCanvasElement): PhoneRenderer | null {
   };
 }
 
-export function createTerrain(canvas: HTMLCanvasElement): TerrainRenderer | null {
+export async function createTerrain(canvas: StageCanvas): Promise<TerrainRenderer | null> {
   const gl = getGl(canvas);
   if (!gl) return null;
-  const prog = program(gl, TERRAIN);
+  const prog = await linkProgram(gl, VERT, TERRAIN);
   if (!prog) return null;
   bindQuad(gl);
   gl.useProgram(prog);

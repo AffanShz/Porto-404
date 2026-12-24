@@ -170,9 +170,16 @@
   display: flex;
   align-items: center;
   backdrop-filter: invert(1);
-  -webkit-backdrop-filter: invert(1);
   background: rgba(255, 255, 255, 0.1);
   pointer-events: none;
+}
+
+/* Safari 17 and older only knows the prefixed name. It sits apart because the
+   CSS minifier merges the pair and keeps just one of them. */
+@supports (-webkit-backdrop-filter: invert(1)) and (not (backdrop-filter: invert(1))) {
+  .err__strip {
+    -webkit-backdrop-filter: invert(1);
+  }
 }
 
 .err__stripIn {

@@ -3,7 +3,7 @@
 Personal portfolio website of **Affan Shahzada** featuring a retro-futuristic HUD / CRT terminal aesthetic, migrated from a static HTML site to [Astro](https://astro.build).
 
 - **Target Domain:** [affanshz.cv](https://affanshz.cv)
-- **Framework:** Astro 5 (Static Output)
+- **Framework:** Astro 7 (Static Output, butuh Node 22.22+)
 
 ---
 

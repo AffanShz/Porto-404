@@ -201,7 +201,7 @@ const domain = Astro.site?.host.toUpperCase();
     measure();
   })();
 
-  import { createPhone, createTerrain, type PhoneRenderer, type TerrainRenderer } from '../scripts/heroGl';
+  import { connectStage } from '../scripts/heroStage';
 
   // Sticky stage: dithered phone centrepiece, dithered ground, story reveal.
   (function () {
@@ -215,24 +215,21 @@ const domain = Astro.site?.host.toUpperCase();
     const isMotionPaused = () =>
       motionMql.matches || document.documentElement.classList.contains('fx-paused');
 
-    // ---- Renderers (rebuilt after a lost WebGL context) -------------------
-    let phone: PhoneRenderer | null = null;
-    let terrain: TerrainRenderer | null = null;
+    // ---- Renderers --------------------------------------------------------
+    const stage = objCanvas && terCanvas ? connectStage(objCanvas, terCanvas) : null;
     let pointerNX = 0, pointerNY = 0, camYaw = 0, camPitch = 0;
 
-    function initRenderers() {
-      phone = objCanvas ? createPhone(objCanvas) : null;
-      terrain = terCanvas ? createTerrain(terCanvas) : null;
-    }
-
     function drawStage(t: number) {
-      phone?.draw({
-        yaw: Math.sin(t * 0.32) * 0.62 + 0.35 + camYaw,
-        pitch: -0.16 + Math.sin(t * 0.21) * 0.06 + camPitch,
-        roll: 0.1,
-        lift: Math.sin(t * 0.8) * 0.02
+      stage?.draw({
+        view: {
+          yaw: Math.sin(t * 0.32) * 0.62 + 0.35 + camYaw,
+          pitch: -0.16 + Math.sin(t * 0.21) * 0.06 + camPitch,
+          roll: 0.1,
+          lift: Math.sin(t * 0.8) * 0.02
+        },
+        shiftX: t * 1.6 + camYaw * 40,
+        shiftY: camPitch * 30
       });
-      terrain?.draw(t * 1.6 + camYaw * 40, camPitch * 30);
     }
 
     // ---- Loop ------------------------------------------------------------
@@ -288,25 +285,20 @@ const domain = Astro.site?.host.toUpperCase();
     io.observe(section);
 
     function resize() {
-      const phoneBox = objCanvas?.getBoundingClientRect();
-      const groundBox = terCanvas?.getBoundingClientRect();
-      if (phoneBox) phone?.resize(Math.max(1, Math.round(phoneBox.width)), Math.max(1, Math.round(phoneBox.height)));
-      if (groundBox) terrain?.resize(Math.max(1, groundBox.width), Math.max(1, groundBox.height));
+      if (!objCanvas || !terCanvas) return;
+      const phoneBox = objCanvas.getBoundingClientRect();
+      const groundBox = terCanvas.getBoundingClientRect();
+      stage?.resize(
+        [Math.max(1, Math.round(phoneBox.width)), Math.max(1, Math.round(phoneBox.height))],
+        [Math.max(1, groundBox.width), Math.max(1, groundBox.height)]
+      );
       drawStage(clock);
     }
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('loader:reveal', start);
-    [objCanvas, terCanvas].forEach((c) => {
-      c?.addEventListener('webglcontextlost', (e) => e.preventDefault());
-      c?.addEventListener('webglcontextrestored', () => {
-        initRenderers();
-        resize();
-      });
-    });
     window.addEventListener('fx:change', () => (isMotionPaused() ? stop() : start()));
     motionMql.addEventListener?.('change', () => (isMotionPaused() ? stop() : start()));
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-    initRenderers();
     resize();
 
     // ---- Keep the name block above the fixed bottom bar ------------------
