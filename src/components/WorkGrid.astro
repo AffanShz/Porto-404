@@ -719,11 +719,13 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       startLoop();
     }
 
-    // Focus on a plate focuses and pans it immediately in Canvas View.
+    // Keyboard focus on a plate focuses and pans it immediately in Canvas View.
+    let restoringFocusFromLightbox = false;
     list.addEventListener('focusin', (e: FocusEvent) => {
-      if (isGridMode) return;
-      const item = (e.target as HTMLElement).closest<HTMLElement>('.wgrid__item');
-      if (item) {
+      if (isGridMode || restoringFocusFromLightbox) return;
+      const target = e.target as HTMLElement | null;
+      const item = target?.closest<HTMLElement>('.wgrid__item');
+      if (item && target?.matches(':focus-visible')) {
         setFocus(item);
         panToItem(item);
       }
@@ -842,7 +844,14 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       if (!lbox || lbox.hidden) return;
       lbox.hidden = true;
       document.body.style.overflow = '';
-      lastTrigger?.focus({ preventScroll: true });
+      if (lastTrigger) {
+        restoringFocusFromLightbox = true;
+        try {
+          lastTrigger.focus({ preventScroll: true });
+        } finally {
+          restoringFocusFromLightbox = false;
+        }
+      }
       lastTrigger = null;
     }
 
@@ -928,6 +937,17 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       canvasInitialized = true;
     }
 
+    function clearArrivalState() {
+      arrived = true;
+      items.forEach((item) => {
+        const arriveEl = item.querySelector<HTMLElement>('.wgrid__arrive');
+        if (arriveEl) {
+          arriveEl.classList.remove('is-waiting', 'is-arriving');
+          arriveEl.style.transitionDelay = '';
+        }
+      });
+    }
+
     function setViewMode(grid: boolean, options: { fromUser?: boolean; sync?: boolean } = {}) {
       if (options.fromUser) userChoseMode = true;
       isGridMode = grid;
@@ -955,26 +975,26 @@ const ITEMS = PROJECTS.map((prj, i) => ({
         parY = 0;
         parTX = 0;
         parTY = 0;
+        clearArrivalState();
         items.forEach((item) => {
           if (item.dataset.clone === 'true') {
             item.style.display = 'none';
           } else {
             item.style.display = '';
             item.style.transform = '';
-            const arriveEl = item.querySelector<HTMLElement>('.wgrid__arrive');
-            if (arriveEl) {
-              arriveEl.classList.remove('is-waiting', 'is-arriving');
-              arriveEl.style.transitionDelay = '';
-            }
           }
         });
       } else {
         field!.setAttribute('tabindex', '0');
         field!.setAttribute('aria-label', 'Project archive field. Drag, scroll, or use arrow keys to pan.');
+        arrived = true;
         if (options.sync !== false) {
           if (!canvasInitialized) placeInitial();
           syncLayout();
+          clearArrivalState();
           if (isVisible && !document.hidden) startLoop();
+        } else {
+          clearArrivalState();
         }
       }
     }

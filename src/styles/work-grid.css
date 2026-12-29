@@ -532,7 +532,6 @@ html.fx-paused .wgrid__scale {
 
 .wgrid.is-grid .wplate {
   cursor: pointer;
-  scroll-margin-bottom: calc(var(--bar-h, 36px) + 24px);
 }
 
 .wgrid.is-grid .wgrid__tick--bl,
