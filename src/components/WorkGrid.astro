@@ -27,11 +27,21 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     <div class="wgrid__header-inner">
       <p class="wgrid__eyebrow">
         <span class="wgrid__eyebrow-mark" aria-hidden="true">//</span>
-        <span>SECTOR 02 // SELECTED WORK // DRAG TO BROWSE</span>
+        <span data-wgrid-eyebrow>SECTOR 02 // SELECTED WORK // DRAG TO BROWSE</span>
       </p>
       <div class="wgrid__header-row">
         <h2 class="wgrid__heading" id="work-grid-heading">Project Archive</h2>
-        <p class="wgrid__count">{projectCount} PROJECTS</p>
+        <div class="wgrid__header-controls">
+          <p class="wgrid__count">{projectCount} PROJECTS</p>
+          <button
+            type="button"
+            class="wgrid__toggle"
+            data-wgrid-toggle
+            aria-pressed="false"
+          >
+            GRID VIEW
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -137,6 +147,8 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     const field = root.querySelector<HTMLElement>('[data-wfield]');
     const list = root.querySelector<HTMLUListElement>('[data-wlist]');
     const header = root.querySelector<HTMLElement>('.wgrid__header');
+    const eyebrowEl = root.querySelector<HTMLElement>('[data-wgrid-eyebrow]');
+    const toggleBtn = root.querySelector<HTMLButtonElement>('[data-wgrid-toggle]');
     const cursorTag = root.querySelector<HTMLElement>('.wgrid__cursor');
     if (!field || !list) return;
 
@@ -146,6 +158,10 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     const motionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
     const isMotionPaused = () =>
       motionMql.matches || document.documentElement.classList.contains('fx-paused');
+
+    let isGridMode = false;
+    let userChoseMode = false;
+    let canvasInitialized = false;
 
     // ---- Motion Config ---------------------------------------------------
     const POSITION_LERP = 0.2;
@@ -269,7 +285,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
 
     function tick(now: number) {
       rafId = 0;
-      if (!isVisible || document.hidden) return;
+      if (isGridMode || !isVisible || document.hidden) return;
       if (isMotionPaused()) {
         snapStill();
         return;
@@ -340,7 +356,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     }
 
     function startLoop() {
-      if (rafId || !isVisible || document.hidden) return;
+      if (isGridMode || rafId || !isVisible || document.hidden) return;
       if (isMotionPaused()) {
         snapStill();
         return;
@@ -515,7 +531,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     let lastPY = -1;
 
     field.addEventListener('pointerdown', (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (isGridMode || e.button !== 0) return;
       activePointerId = e.pointerId;
       startX = lastX = e.clientX;
       startY = lastY = e.clientY;
@@ -526,6 +542,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     root.addEventListener(
       'pointermove',
       (e: PointerEvent) => {
+        if (isGridMode) return;
         const rect = root.getBoundingClientRect();
         const lx = e.clientX - rect.left;
         const ly = e.clientY - rect.top;
@@ -546,6 +563,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     );
 
     root.addEventListener('pointerleave', () => {
+      if (isGridMode) return;
       parTX = 0;
       parTY = 0;
       lastPX = -1;
@@ -554,7 +572,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     });
 
     field.addEventListener('pointermove', (e: PointerEvent) => {
-      if (activePointerId !== e.pointerId) return;
+      if (isGridMode || activePointerId !== e.pointerId) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -630,6 +648,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     }
 
     list.addEventListener('pointerover', (e: PointerEvent) => {
+      if (isGridMode) return;
       const plate = (e.target as HTMLElement).closest('.wplate');
       const item = plate?.closest<HTMLElement>('.wgrid__item') || null;
       if (!item || dragging) return;
@@ -640,6 +659,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     });
 
     list.addEventListener('pointerout', (e: PointerEvent) => {
+      if (isGridMode) return;
       const from = (e.target as HTMLElement).closest('.wplate');
       const to = (e.relatedTarget as HTMLElement | null)?.closest('.wplate');
       if (from && from !== to) clearFocus();
@@ -647,16 +667,43 @@ const ITEMS = PROJECTS.map((prj, i) => ({
 
     // Pan just enough to bring a plate into the clear area between header and bar.
     function panToItem(item: HTMLElement) {
+      if (isGridMode) return;
       const i = items.indexOf(item as HTMLLIElement);
       if (i < 0) return;
+
+      // Clear pointer parallax so focus positioning never drifts behind .bar or .wgrid__header.
+      parX = 0;
+      parY = 0;
+      parTX = 0;
+      parTY = 0;
+
+      const FOCUS_SCALE = 1.05;
+      const OUTLINE_PAD = 6; // outline: 2px + outline-offset: 4px
+
       const wx = mod((i % cols) * pitchX + targetX + pitchX, totalW) - pitchX;
       const wy = mod(Math.floor(i / cols) * pitchY + targetY + pitchY, totalH) - pitchY;
       const plateH = item.querySelector<HTMLElement>('.wplate')?.offsetHeight || 0;
-      const barH = document.querySelector<HTMLElement>('.bar')?.offsetHeight || 0;
-      const top = (header?.offsetHeight || 0) + 8;
-      const bottom = Math.max(top, viewH - barH - plateH - 24);
+      const metaEl = item.querySelector<HTMLElement>('.wgrid__meta');
+      const metaBottom = metaEl ? metaEl.offsetTop + metaEl.offsetHeight : plateH + 28;
+      const cardBottom = Math.max(plateH + OUTLINE_PAD, metaBottom);
 
-      if (wx < 0 || wx + cellW > viewW) targetX += (viewW - cellW) / 2 - wx;
+      // Account for 1.05x focus scale around transform-origin: 50% (plateH / 2).
+      const halfH = plateH / 2;
+      const topOverhang = Math.ceil((halfH + OUTLINE_PAD) * FOCUS_SCALE - halfH);
+      const scaledBottom = Math.ceil(halfH + (cardBottom - halfH) * FOCUS_SCALE);
+      const sideOverhang = Math.ceil((cellW / 2 + OUTLINE_PAD) * FOCUS_SCALE - cellW / 2);
+
+      const headerH = header ? Math.ceil(header.getBoundingClientRect().height) : 0;
+      const barEl = document.querySelector<HTMLElement>('.bar');
+      const barH = barEl ? Math.ceil(barEl.getBoundingClientRect().height) : 36;
+      const visibleBottom = Math.min(viewH, window.innerHeight);
+
+      const minX = sideOverhang + 8;
+      const maxX = viewW - cellW - sideOverhang - 8;
+      const top = headerH + topOverhang + 8;
+      const bottom = Math.max(top, visibleBottom - barH - scaledBottom - 8);
+
+      if (wx < minX || wx > maxX) targetX += (viewW - cellW) / 2 - wx;
       if (wy < top) targetY += top - wy;
       else if (wy > bottom) targetY += bottom - wy;
 
@@ -664,6 +711,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       // or two after this event; hold the section in place until that is cancelled.
       let frames = 6;
       const hold = () => {
+        if (isGridMode) return;
         root!.scrollIntoView({ block: 'start', behavior: 'instant' });
         if (--frames > 0) requestAnimationFrame(hold);
       };
@@ -671,15 +719,19 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       startLoop();
     }
 
-    // Keyboard focus on a plate focuses it immediately.
+    // Focus on a plate focuses and pans it immediately in Canvas View.
     list.addEventListener('focusin', (e: FocusEvent) => {
+      if (isGridMode) return;
       const item = (e.target as HTMLElement).closest<HTMLElement>('.wgrid__item');
-      if (item && (e.target as HTMLElement).matches(':focus-visible')) {
+      if (item) {
         setFocus(item);
         panToItem(item);
       }
     });
-    list.addEventListener('focusout', () => setFocus(null));
+    list.addEventListener('focusout', () => {
+      if (isGridMode) return;
+      setFocus(null);
+    });
 
     // ---- Wheel Pan (ctrlKey reserved for zoom) -----------------------------
     // Vertical wheel scrolls the page until the visitor engages the field by
@@ -687,12 +739,15 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     // ends when the pointer leaves the section, so the page never traps.
     const lbox = root.querySelector<HTMLElement>('[data-lbox]');
     let wheelEngaged = false;
-    field.addEventListener('pointerdown', () => { wheelEngaged = true; });
+    field.addEventListener('pointerdown', () => {
+      if (!isGridMode) wheelEngaged = true;
+    });
     root.addEventListener('pointerleave', () => { wheelEngaged = false; });
 
     root.addEventListener(
       'wheel',
       (e: WheelEvent) => {
+        if (isGridMode) return;
         if (lbox && !lbox.hidden) return;
         if (e.ctrlKey) return;
         const mult = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
@@ -716,7 +771,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
 
     // ---- Keyboard Arrow Panning when the field has focus ------------------
     field.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.target !== field) return;
+      if (isGridMode || e.target !== field) return;
       const step: Record<string, [number, number]> = {
         ArrowLeft: [KEY_PAN_STEP, 0],
         ArrowRight: [-KEY_PAN_STEP, 0],
@@ -831,7 +886,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     let arrived = false;
 
     function arrive() {
-      if (arrived) return;
+      if (isGridMode || arrived) return;
       arrived = true;
       const cx = viewW / 2;
       const cy = viewH / 2;
@@ -858,6 +913,7 @@ const ITEMS = PROJECTS.map((prj, i) => ({
 
     // ---- Lifecycle / Resize / Pause Observers ----------------------------
     function syncLayout() {
+      if (isGridMode) return;
       readMetrics();
       ensureGridCells();
       sizeBlobs();
@@ -869,11 +925,68 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       // One column centred; first row just under the header.
       targetX = currentX = mod((viewW - cellW) / 2, pitchX) - pitchX;
       targetY = currentY = (header?.getBoundingClientRect().height || 140) + 8;
+      canvasInitialized = true;
     }
+
+    function setViewMode(grid: boolean, options: { fromUser?: boolean; sync?: boolean } = {}) {
+      if (options.fromUser) userChoseMode = true;
+      isGridMode = grid;
+      root!.classList.toggle('is-grid', grid);
+      toggleBtn?.setAttribute('aria-pressed', String(grid));
+
+      if (eyebrowEl) {
+        eyebrowEl.textContent = grid
+          ? 'SECTOR 02 // SELECTED WORK // GRID VIEW'
+          : 'SECTOR 02 // SELECTED WORK // DRAG TO BROWSE';
+      }
+
+      if (grid) {
+        field!.removeAttribute('tabindex');
+        field!.setAttribute('aria-label', 'Project archive grid.');
+        stopLoop();
+        clearBlobs();
+        clearFocus();
+        dragging = false;
+        activePointerId = null;
+        suppressClick = false;
+        wheelEngaged = false;
+        field!.classList.remove('is-dragging');
+        parX = 0;
+        parY = 0;
+        parTX = 0;
+        parTY = 0;
+        items.forEach((item) => {
+          if (item.dataset.clone === 'true') {
+            item.style.display = 'none';
+          } else {
+            item.style.display = '';
+            item.style.transform = '';
+            const arriveEl = item.querySelector<HTMLElement>('.wgrid__arrive');
+            if (arriveEl) {
+              arriveEl.classList.remove('is-waiting', 'is-arriving');
+              arriveEl.style.transitionDelay = '';
+            }
+          }
+        });
+      } else {
+        field!.setAttribute('tabindex', '0');
+        field!.setAttribute('aria-label', 'Project archive field. Drag, scroll, or use arrow keys to pan.');
+        if (options.sync !== false) {
+          if (!canvasInitialized) placeInitial();
+          syncLayout();
+          if (isVisible && !document.hidden) startLoop();
+        }
+      }
+    }
+
+    toggleBtn?.addEventListener('click', () => {
+      setViewMode(!isGridMode, { fromUser: true });
+    });
 
     const io = new IntersectionObserver(
       (entries) => {
         isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isGridMode) return;
         if (isVisible) {
           arrive();
           startLoop();
@@ -890,11 +1003,19 @@ const ITEMS = PROJECTS.map((prj, i) => ({
     function onPauseChange() {
       if (isMotionPaused()) {
         stopLoop();
-        snapStill();
         clearBlobs();
         items.forEach((item) => item.querySelector('.wgrid__arrive')?.classList.remove('is-waiting'));
+        if (!userChoseMode) {
+          setViewMode(true);
+        } else if (!isGridMode) {
+          snapStill();
+        }
       } else {
-        startLoop();
+        if (!userChoseMode && isGridMode) {
+          setViewMode(false);
+        } else if (!isGridMode) {
+          startLoop();
+        }
       }
     }
 
@@ -905,10 +1026,14 @@ const ITEMS = PROJECTS.map((prj, i) => ({
       if (document.hidden) {
         stopLoop();
         clearBlobs();
-      } else if (isVisible) startLoop();
+      } else if (isVisible && !isGridMode) startLoop();
     });
 
-    placeInitial();
-    syncLayout();
+    if (isMotionPaused()) {
+      setViewMode(true, { sync: false });
+    } else {
+      placeInitial();
+      syncLayout();
+    }
   })();
 </script>

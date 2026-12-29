@@ -55,6 +55,7 @@ html {
   -webkit-text-size-adjust: 100%;
   background: var(--c-black);
   scroll-behavior: smooth;
+  scroll-padding-bottom: calc(var(--bar-h, 36px) + 24px);
 }
 
 @media (prefers-reduced-motion: reduce) {

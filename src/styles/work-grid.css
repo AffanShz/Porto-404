@@ -90,9 +90,16 @@
 .wgrid__header-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px 24px;
+  gap: 10px 24px;
+}
+
+.wgrid__header-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
 }
 
 .wgrid__heading {
@@ -114,6 +121,42 @@
   letter-spacing: var(--tracking-tight);
   text-transform: uppercase;
   color: var(--c-fog);
+}
+
+.wgrid__toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0;
+  color: var(--c-white);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--tracking-tight);
+  text-transform: uppercase;
+  line-height: 1;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.wgrid__toggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--c-white);
+}
+
+.wgrid__toggle[aria-pressed="true"] {
+  background: var(--c-black);
+  border-color: var(--ui-red);
+  color: var(--c-white);
+}
+
+.wgrid__toggle:focus-visible {
+  outline: 2px solid var(--c-white);
+  outline-offset: 2px;
 }
 
 /* ---------------- Infinite 2D Torus Field --------------------------------- */
@@ -411,6 +454,109 @@
 html.fx-paused .wgrid__item,
 html.fx-paused .wgrid__scale {
   transition: none;
+}
+
+/* ---------------- Standard Scrollable Grid View --------------------------- */
+.wgrid.is-grid {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: calc(var(--bar-h, 36px) + 40px);
+}
+
+.wgrid.is-grid .wgrid__blobs,
+.wgrid.is-grid .wgrid__cursor,
+.wgrid.is-grid .wgrid__item[data-clone="true"] {
+  display: none;
+}
+
+.wgrid.is-grid .wgrid__header {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  background: none;
+  pointer-events: auto;
+}
+
+.wgrid.is-grid .wgrid__field {
+  position: relative;
+  inset: auto;
+  padding: 8px clamp(16px, 4vw, 48px) 24px;
+  touch-action: auto;
+  overscroll-behavior: auto;
+  cursor: default;
+  user-select: auto;
+}
+
+.wgrid.is-grid .wgrid__list {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 44px 32px;
+  pointer-events: auto;
+}
+
+.wgrid.is-grid .wgrid__item {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  will-change: auto;
+  opacity: 1;
+}
+
+.wgrid.is-grid .wgrid__scale {
+  position: relative;
+  inset: auto;
+  transform: none;
+  transition: none;
+}
+
+.wgrid.is-grid .wgrid__arrive {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 500 / 327;
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.wgrid.is-grid .wplate {
+  cursor: pointer;
+  scroll-margin-bottom: calc(var(--bar-h, 36px) + 24px);
+}
+
+.wgrid.is-grid .wgrid__tick--bl,
+.wgrid.is-grid .wgrid__tick--br {
+  top: auto;
+  bottom: 24px;
+}
+
+.wgrid.is-grid .wgrid__meta {
+  position: static;
+  top: auto;
+  margin-top: 12px;
+  line-height: 12px;
+  color: var(--c-fog);
+}
+
+.wgrid.is-grid .wgrid__item:hover .wgrid__tick,
+.wgrid.is-grid .wgrid__item:focus-within .wgrid__tick {
+  background: #ffffff;
+}
+
+.wgrid.is-grid .wgrid__item:hover .wgrid__meta,
+.wgrid.is-grid .wgrid__item:focus-within .wgrid__meta {
+  color: #ffffff;
 }
 
 /* ---------------- Reference Lightbox Modal -------------------------------- */
