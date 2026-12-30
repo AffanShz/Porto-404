@@ -163,5 +163,19 @@ export const PROJECTS: Project[] = [
     img: '/assets/work/mahasiswa.webp',
     imgWidth: 1300,
     imgHeight: 868
+  },
+  {
+    n: '011',
+    title: 'LUNA BUZZER',
+    category: 'WEB / REACT / SOCIAL MEDIA',
+    domain: 'web',
+    year: '2026',
+    status: 'PRIVATE',
+    stack: ['React 19', 'TypeScript', 'Tailwind CSS', 'Express', 'PostgreSQL', 'Redis'],
+    desc: 'Social media workspace for campus PR teams, part of the Luna ecosystem. Plan and schedule posts on one calendar, collect content ideas, answer comments and messages, and see what people ask Luna.',
+    url: '',
+    img: '/assets/work/luna_buzzer.webp',
+    imgWidth: 1300,
+    imgHeight: 868
   }
 ];
